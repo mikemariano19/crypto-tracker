@@ -25,7 +25,7 @@ const SKELETON_ROWS = 10;
 // Pinned columns need fixed widths (the coin column starts where # ends)
 // and solid backgrounds so scrolled cells pass underneath them.
 const RANK_CELL = "sticky left-0 w-9 min-w-9 max-w-9 px-1 text-center";
-const COIN_CELL = "sticky left-9 w-36 min-w-36 max-w-36 px-2 sm:w-52 sm:min-w-52 sm:max-w-52";
+const COIN_CELL = "sticky left-9 w-31 min-w-31 max-w-31 px-2 sm:w-52 sm:min-w-52 sm:max-w-52";
 const BODY_STICKY = "z-20 bg-white group-hover:bg-gray-50";
 
 type CoinRankingProps = {
@@ -87,13 +87,13 @@ function CoinRanking({
       {/* Same pattern as the main market table: on narrow screens the table
           scrolls sideways while # and Coin stay pinned on the left. */}
       <Card className="border-0 py-0 shadow-sm">
-        <Table className="min-w-150 border-collapse">
+        <Table className="min-w-100 border-collapse tabular-nums sm:min-w-150">
           <TableHeader>
             <TableRow className="bg-gray-50 hover:bg-gray-50">
               <TableHead className={`${RANK_CELL} z-30 bg-gray-50 ${headClass}`}>#</TableHead>
               <TableHead className={`${COIN_CELL} z-30 bg-gray-50 ${headClass}`}>Coin</TableHead>
-              <TableHead className={`px-3 text-right ${headClass}`}>Price</TableHead>
-              <TableHead className={`px-3 text-right ${headClass}`}>24h</TableHead>
+              <TableHead className={`px-2 text-right sm:px-3 ${headClass}`}>Price</TableHead>
+              <TableHead className={`px-2 text-right sm:px-3 ${headClass}`}>24h</TableHead>
               <TableHead className={`whitespace-nowrap px-3 text-right ${headClass}`}>Market Cap</TableHead>
               <TableHead className={`whitespace-nowrap px-3 text-right ${headClass}`}>MC Rank</TableHead>
             </TableRow>
@@ -107,7 +107,7 @@ function CoinRanking({
                   onClick={() => router.push(`/coin/${coin.id}`)}
                   className="group cursor-pointer hover:bg-gray-50"
                 >
-                  <TableCell className={`${RANK_CELL} ${BODY_STICKY} py-3 text-[11px] text-gray-400`}>
+                  <TableCell className={`${RANK_CELL} ${BODY_STICKY} py-3 text-[11px] text-gray-500`}>
                     {index + 1}
                   </TableCell>
 
@@ -117,23 +117,26 @@ function CoinRanking({
                       <div className="flex min-w-0 flex-col leading-tight">
                         <Link
                           href={`/coin/${coin.id}`}
+                          prefetch={false}
+                          // The row would navigate a second time, even on Ctrl+click.
+                          onClick={(event) => event.stopPropagation()}
                           title={coin.name}
                           className="truncate text-xs font-semibold hover:underline sm:text-sm"
                         >
                           {coin.name}
                         </Link>
-                        <span className="text-[10px] uppercase text-gray-400">
+                        <span className="text-[10px] uppercase text-gray-500">
                           {coin.symbol}
                         </span>
                       </div>
                     </div>
                   </TableCell>
 
-                  <TableCell className="whitespace-nowrap px-3 py-3 text-right text-sm font-medium">
+                  <TableCell className="whitespace-nowrap px-2 py-3 text-right text-xs font-semibold sm:px-3 sm:text-sm sm:font-medium">
                     ${formatCryptoPrice(coin.price)}
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 text-right">
+                  <TableCell className="px-2 py-3 text-right sm:px-3">
                     <ChangePill value={coin.price_change_percentage_24h} />
                   </TableCell>
 

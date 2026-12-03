@@ -31,7 +31,7 @@ export default function TimeframeToggle({ value, onChange }: Props) {
           className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 ${
             value === option.value
               ? "bg-white text-gray-900 shadow-sm"
-              : "text-gray-500 hover:text-gray-900"
+              : "text-gray-600 hover:text-gray-900"
           }`}
         >
           {option.label}

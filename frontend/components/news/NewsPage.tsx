@@ -166,6 +166,7 @@ export default function NewsPage() {
   const topStory = pickTopStory(feed.stories, filters.sort);
   const restStories = feed.stories.filter((story) => story !== topStory);
   const snapshot = global.snapshot;
+  const isSnapshotLoading = snapshot === null && global.isLoading;
   const hasAnyData = snapshot !== null || feed.stories.length > 0;
   const refreshFailed = (feed.isError || global.isError) && hasAnyData;
 
@@ -258,7 +259,7 @@ export default function NewsPage() {
             {snapshot.market && (
               <span className="ml-auto whitespace-nowrap text-muted-foreground">
                 Mkt cap 24h{" "}
-                <span className={`font-semibold ${snapshot.market.marketCapChange24hPct >= 0 ? "text-green-600" : "text-red-500"}`}>
+                <span className={`font-semibold ${snapshot.market.marketCapChange24hPct >= 0 ? "text-green-700" : "text-red-600"}`}>
                   {formatSignedPct(snapshot.market.marketCapChange24hPct, 1)}
                 </span>
               </span>
@@ -277,9 +278,9 @@ export default function NewsPage() {
           aria-label="Market sentiment details"
           className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
         >
-          <SentimentByAssetList assets={snapshot?.byAsset ?? []} activeAsset={filters.asset} onSelect={showAsset} />
+          <SentimentByAssetList assets={snapshot?.byAsset ?? []} isLoading={isSnapshotLoading} activeAsset={filters.asset} onSelect={showAsset} />
           <SentimentTrendChart points={trend.points} isLoading={trend.isLoading} />
-          <TrendingTags tags={snapshot?.trendingTags ?? []} />
+          <TrendingTags tags={snapshot?.trendingTags ?? []} isLoading={isSnapshotLoading} />
         </aside>
 
         <section aria-labelledby="news-feed-title" className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">

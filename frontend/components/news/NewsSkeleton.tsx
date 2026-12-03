@@ -1,16 +1,45 @@
 const PULSE = "animate-pulse rounded bg-muted";
 
+/** One line on phones, where the header starts collapsed; the full card above that. */
 export function HeaderSkeleton() {
   return (
-    <div className="rounded-xl border bg-white p-4 shadow-sm" aria-hidden="true">
-      <div className={`mb-4 hidden h-5 w-48 sm:block ${PULSE}`} />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className={`mx-auto h-24 w-32 rounded-xl sm:mx-0 ${PULSE}`} />
-        <div className="flex flex-1 flex-col gap-3">
-          <div className={`h-2.5 w-full rounded-full ${PULSE}`} />
-          <div className={`h-14 w-full rounded-lg ${PULSE}`} />
-          <div className={`h-10 w-full rounded-lg ${PULSE}`} />
+    <div className="rounded-xl border bg-white shadow-sm" aria-hidden="true">
+      <div className="flex h-11 items-center gap-2 px-4 sm:hidden">
+        <div className={`h-4 w-32 ${PULSE}`} />
+        <div className={`h-4 w-20 rounded-full ${PULSE}`} />
+        <div className={`ml-auto h-4 w-14 ${PULSE}`} />
+      </div>
+
+      <div className="hidden p-4 sm:block">
+        <div className="mb-3 h-11">
+          <div className={`h-6 w-56 ${PULSE}`} />
         </div>
+        <div className="flex items-center gap-4">
+          <div className={`h-27 w-32 rounded-xl ${PULSE}`} />
+          <div className="flex flex-1 flex-col gap-3">
+            <div className={`h-6 w-full rounded-full ${PULSE}`} />
+            <div className={`h-15 w-full rounded-lg ${PULSE}`} />
+            <div className={`h-25 w-full rounded-lg lg:h-20 ${PULSE}`} />
+          </div>
+        </div>
+        <div className={`mt-3 h-4 w-64 ${PULSE}`} />
+      </div>
+    </div>
+  );
+}
+
+/** Four rows of the sentiment-by-coin list, at the height of the real ones. */
+export function AssetListSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className={`mb-2 h-4 w-44 ${PULSE}`} />
+      <div className="space-y-0.5">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="py-2">
+            <div className={`mb-1.5 h-4 w-full ${PULSE}`} />
+            <div className={`h-4 w-full rounded-full ${PULSE}`} />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -18,7 +47,7 @@ export function HeaderSkeleton() {
 
 export function StoryCardSkeleton() {
   return (
-    <div className="rounded-xl border border-l-4 border-l-gray-200 bg-white p-4 shadow-sm sm:p-5" aria-hidden="true">
+    <div className="rounded-xl border bg-white p-4 shadow-sm sm:p-5" aria-hidden="true">
       <div className="mb-3 flex gap-3">
         <div className={`h-4 w-24 rounded-full ${PULSE}`} />
         <div className={`h-4 w-20 ${PULSE}`} />

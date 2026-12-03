@@ -13,6 +13,8 @@ type InfoTipProps = {
   // The visible trigger, e.g. a stat's icon and label.
   children: React.ReactNode;
   className?: string;
+  // For tight spots: the label alone is the trigger.
+  hideIcon?: boolean;
 };
 
 /**
@@ -26,6 +28,7 @@ export default function InfoTip({
   exactValue,
   children,
   className,
+  hideIcon = false,
 }: InfoTipProps) {
   const [open, setOpen] = useState(false);
 
@@ -38,12 +41,12 @@ export default function InfoTip({
           onMouseEnter={() => setOpen(true)}
           onMouseLeave={() => setOpen(false)}
           className={cn(
-            "group/info inline-flex cursor-help items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+            "group/info relative inline-flex cursor-help items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 after:absolute after:-inset-y-1.5 after:inset-x-0",
             className
           )}
         >
           {children}
-          <Info className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover/info:opacity-100" />
+          {!hideIcon && <Info className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover/info:opacity-100" />}
         </button>
       </Popover.Trigger>
 
@@ -60,7 +63,7 @@ export default function InfoTip({
           onCloseAutoFocus={(event) => event.preventDefault()}
           onMouseEnter={() => setOpen(true)}
           onMouseLeave={() => setOpen(false)}
-          className="z-50 max-w-72 rounded-lg border border-gray-200 bg-white p-3 text-left shadow-lg animate-in fade-in zoom-in-95 duration-100"
+          className="z-50 max-w-72 rounded-lg border border-gray-200 bg-white p-3 text-left shadow-lg pop"
         >
           <p className="mb-1 text-xs font-semibold text-gray-900">{title}</p>
           <p className="text-xs leading-relaxed text-gray-600">{description}</p>

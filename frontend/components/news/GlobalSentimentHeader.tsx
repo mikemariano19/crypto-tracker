@@ -40,7 +40,7 @@ function MarketStat({
           {change !== undefined && (
             <span
               className={`inline-flex items-center text-[11px] font-semibold ${
-                change >= 0 ? "text-green-600" : "text-red-500"
+                change >= 0 ? "text-green-700" : "text-red-600"
               }`}
             >
               {change >= 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
@@ -101,7 +101,7 @@ export default function GlobalSentimentHeader({ snapshot }: { snapshot: GlobalSe
         {market && (
           <span
             className={`ml-auto text-xs font-semibold ${
-              market.marketCapChange24hPct >= 0 ? "text-green-600" : "text-red-500"
+              market.marketCapChange24hPct >= 0 ? "text-green-700" : "text-red-600"
             }`}
           >
             {formatSignedPct(market.marketCapChange24hPct, 1)}

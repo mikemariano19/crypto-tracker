@@ -93,7 +93,7 @@ export default function CurrencyPicker({
         <Popover.Content
           align="end"
           sideOffset={6}
-          className="z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-white p-2 shadow-lg animate-in fade-in"
+          className="z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-white p-2 shadow-lg pop"
         >
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
@@ -141,7 +141,7 @@ export default function CurrencyPicker({
                 {currency.code === value ? (
                   <Check className="h-4 w-4 shrink-0 text-gray-900" aria-hidden="true" />
                 ) : (
-                  <span className="shrink-0 text-xs text-gray-400">{currency.unit}</span>
+                  <span className="shrink-0 text-xs text-gray-500">{currency.unit}</span>
                 )}
               </li>
             ))}

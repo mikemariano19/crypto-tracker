@@ -114,7 +114,7 @@ export default function CoinSearch({ className }: { className?: string }) {
         autoComplete="off"
         spellCheck={false}
         maxLength={40}
-        placeholder="Search coins, e.g. bitcoin or ETH"
+        placeholder="Search coins, e.g. ETH"
         value={input}
         onChange={(event) => {
           setInput(event.target.value);
@@ -124,7 +124,7 @@ export default function CoinSearch({ className }: { className?: string }) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="h-10 w-full rounded-lg border bg-white pl-9 pr-16 text-sm shadow-sm outline-none transition-shadow placeholder:text-gray-400 focus:border-gray-300 focus:ring-2 focus:ring-gray-200"
+        className="h-10 w-full rounded-lg border bg-white pl-9 pr-16 text-sm shadow-sm outline-none transition-shadow placeholder:text-gray-500 focus:border-gray-400 focus:ring-2 focus:ring-gray-300"
       />
 
       <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
@@ -144,7 +144,7 @@ export default function CoinSearch({ className }: { className?: string }) {
             <X className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <kbd className="hidden rounded border bg-gray-50 px-1.5 text-[11px] font-medium text-gray-400 sm:block">
+          <kbd className="hidden rounded border bg-gray-50 px-1.5 text-[11px] font-medium text-gray-500 sm:block">
             /
           </kbd>
         )}
@@ -185,13 +185,13 @@ export default function CoinSearch({ className }: { className?: string }) {
                     <p className="truncate text-sm font-medium text-gray-900">
                       <Highlight text={coin.name} query={typed} />
                     </p>
-                    <p className="text-[11px] uppercase text-gray-400">
+                    <p className="text-[11px] uppercase text-gray-500">
                       <Highlight text={coin.symbol} query={typed} />
                     </p>
                   </div>
 
                   {coin.market_cap_rank && (
-                    <span className="shrink-0 text-[11px] text-gray-400">
+                    <span className="shrink-0 text-[11px] text-gray-500">
                       #{coin.market_cap_rank}
                     </span>
                   )}

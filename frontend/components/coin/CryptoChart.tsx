@@ -129,33 +129,38 @@ export default function CryptoChart({ coinId, livePrice, liveUpdatedAt }: Props)
 
               <span
                 className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  isUp ? "bg-green-50 text-green-600" : "bg-red-50 text-red-500"
+                  isUp ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"
                 }`}
               >
                 {isUp ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
                 {Math.abs(summary.changePct).toFixed(2)}%
               </span>
 
-              <span className="text-xs text-gray-500">{range.period}</span>
+              {/* Phones: a long price would wrap it, and the toggle below says it anyway. */}
+              <span className="hidden text-xs text-gray-500 sm:inline">{range.period}</span>
             </div>
           ) : (
             <div className="mt-2 h-7 w-48 animate-pulse rounded bg-gray-100" />
           )}
         </div>
 
-        <div className="flex flex-wrap items-start justify-end gap-2">
+        {/* Always two rows below lg, so what fills the second one can't move the chart. */}
+        <div className="flex w-full flex-col items-end gap-2 sm:w-auto lg:flex-row lg:items-start">
           <TimeframeToggle value={selected} onChange={selectRange} />
 
           {allowed && timeframe && !insight && !isSwitching && (
             <AnalyzeButton isRunning={isRunning} isReady={Boolean(cachedInsight && isFresh)} onClick={analyze} />
           )}
+
+          {/* Longer ranges are candles too, but can't be analyzed for any coin. */}
+          {timeframe && isCandles && !allowed && !isSwitching && (
+            <p className="flex h-8 items-center text-[11px] text-muted-foreground">AI analysis available for top coins.</p>
+          )}
+
+          {/* Until the data says which of the two it is, hold the button's place. */}
+          {timeframe && !series && <span className="h-8 w-27" aria-hidden="true" />}
         </div>
       </div>
-
-      {/* Longer ranges are candles too, but can't be analyzed for any coin. */}
-      {timeframe && isCandles && !allowed && !isSwitching && (
-        <p className="mb-3 text-[11px] text-muted-foreground">AI analysis available for top coins.</p>
-      )}
 
       {/* Announces the result, which otherwise appears silently off to one side. */}
       <p role="status" className="sr-only">
@@ -239,11 +244,11 @@ export default function CryptoChart({ coinId, livePrice, liveUpdatedAt }: Props)
           )}
 
           {/* Range stats */}
-          {summary && !showFailure && (
+          {!showFailure && (
             <div className="mt-4 grid grid-cols-3 gap-3 border-t pt-4">
-              <Stat label={`${range.label} Low`} value={formatFiatPrice(summary.low, money)} />
-              <Stat label={`${range.label} High`} value={formatFiatPrice(summary.high, money)} />
-              <Stat label="24h Volume" value={formatFiatCompact(summary.latestVolume, money)} />
+              <Stat label={`${range.label} Low`} value={summary ? formatFiatPrice(summary.low, money) : "—"} />
+              <Stat label={`${range.label} High`} value={summary ? formatFiatPrice(summary.high, money) : "—"} />
+              <Stat label="24h Volume" value={summary ? formatFiatCompact(summary.latestVolume, money) : "—"} />
             </div>
           )}
         </div>

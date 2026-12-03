@@ -1,5 +1,6 @@
 import { Coins } from "lucide-react";
 
+import { AssetListSkeleton } from "@/components/news/NewsSkeleton";
 import SidebarCard from "@/components/news/SidebarCard";
 import SentimentSplitBar, { SentimentLegend } from "@/components/news/SentimentSplitBar";
 import { SentimentIcon } from "@/components/news/SentimentBadge";
@@ -17,10 +18,12 @@ function dominant(split: SentimentSplit): SentimentLabel {
  */
 export default function SentimentByAssetList({
   assets,
+  isLoading,
   activeAsset,
   onSelect,
 }: {
   assets: AssetSentiment[];
+  isLoading: boolean;
   activeAsset: string | null;
   onSelect: (asset: string | null) => void;
 }) {
@@ -31,7 +34,9 @@ export default function SentimentByAssetList({
       icon={<Coins className="h-4 w-4 text-orange-500" />}
       iconClassName="bg-orange-50"
     >
-      {assets.length === 0 ? (
+      {isLoading ? (
+        <AssetListSkeleton />
+      ) : assets.length === 0 ? (
         <p className="py-6 text-center text-xs text-muted-foreground">
           Appears once stories are AI-analyzed.
         </p>

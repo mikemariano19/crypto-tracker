@@ -17,7 +17,7 @@ export default async function Home() {
     <div className="flex flex-col py-4 mx-auto">
       <CoinStats />
 
-      <section className="w-full pt-2">
+      <section className="w-full pt-6">
         {/* Outside the boundary on purpose: see MarketHeading. */}
         <MarketHeading />
 

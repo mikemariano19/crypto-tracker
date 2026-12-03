@@ -12,9 +12,9 @@
 export function MarketHeading() {
   return (
     <div id="market" className="scroll-mt-20">
-      <h2 className="text-lg font-bold">
+      <h1 className="text-lg font-bold">
         Cryptocurrency Market
-      </h2>
+      </h1>
 
       <p className="text-xs text-muted-foreground">Top cryptocurrencies by market capitalization</p>
     </div>

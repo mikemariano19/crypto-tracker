@@ -16,6 +16,7 @@ import CoinSearch from "@/components/coin/CoinSearch";
 import { Star } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import Image from "next/image";
+import Link from "next/link";
 import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import {
   Table,
@@ -48,7 +49,7 @@ function PercentageCell({
   value: number | null | undefined;
 }) {
   if (value === null || value === undefined) {
-    return <span className="text-gray-400">—</span>;
+    return <span className="text-gray-500">—</span>;
   }
 
   const isPositive = value > 0;
@@ -146,7 +147,10 @@ export function MarketTable({
   const goToPage = (target: number) => {
     router.push(target === 1 ? "/" : `/?page=${target}`, { scroll: false });
     // Back to the heading (outside this component), so the title stays in view.
-    (document.getElementById("market") ?? topRef.current)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    (document.getElementById("market") ?? topRef.current)?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
   };
 
   // Warm the browser and API caches on hover so the click feels instant.
@@ -165,7 +169,7 @@ export function MarketTable({
         <Star className="h-8 w-8 text-amber-300" />
         <p className="text-sm font-semibold text-gray-900">No favorites yet</p>
         <p className="max-w-xs text-xs text-muted-foreground">
-          Tap the ☆ next to any coin, in the table or in search, to keep it here.
+          Tap the star next to any coin, in the table or in search, to keep it here.
           Favorites are saved in this browser.
         </p>
         <button
@@ -180,7 +184,7 @@ export function MarketTable({
   } else if (rows.length === 0 && isError) {
     emptyState = (
       <div className="rounded-xl border bg-white py-12 text-center">
-        <p className="text-sm font-medium text-red-500">Failed to load prices</p>
+        <p className="text-sm font-medium text-red-600">Failed to load prices</p>
         <p className="mt-1 text-xs text-muted-foreground">Retrying automatically...</p>
       </div>
     );
@@ -194,7 +198,7 @@ export function MarketTable({
 
   const tabClass = (selected: boolean) =>
     `inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-      selected ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
+      selected ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
     }`;
 
   return (
@@ -253,7 +257,7 @@ export function MarketTable({
         }`}
       >
 
-        <Table className="min-w-190 border-collapse">
+        <Table className="min-w-190 border-collapse tabular-nums">
 
           <TableHeader>
             <TableRow className="bg-gray-50 hover:bg-gray-50 border-b">
@@ -374,7 +378,7 @@ export function MarketTable({
                       group-hover:bg-gray-50
                       text-center
                       text-[11px]
-                      text-gray-400
+                      text-gray-500
                     "
                   >
                     <div className="flex items-center justify-center gap-0.5">
@@ -409,7 +413,7 @@ export function MarketTable({
 
                       {/* Coin icon */}
                       <Image
-                        alt={coin.name}
+                        alt=""
                         width={28}
                         height={28}
                         src={coin.image}
@@ -419,20 +423,28 @@ export function MarketTable({
                       {/* Coin name */}
                       <div className="flex flex-col min-w-0 leading-tight">
 
-                        <span
+                        {/* The row's click is mouse-only; the link is what
+                            keyboards, screen readers and "open in new tab" use.
+                            No prefetch: 50 of them would slow the first load. */}
+                        <Link
+                          href={`/coin/${coin.id}`}
+                          prefetch={false}
+                          // The row would navigate a second time, even on Ctrl+click.
+                          onClick={(event) => event.stopPropagation()}
                           className="
                             font-semibold
                             text-xs
                             truncate
                             max-w-20.5
                             sm:max-w-27.5
+                            hover:underline
                           "
                           title={coin.name}
                         >
                           {coin.name}
-                        </span>
+                        </Link>
 
-                        <span className="text-[10px] uppercase text-gray-400">
+                        <span className="text-[10px] uppercase text-gray-500">
                           {coin.symbol}
                         </span>
 

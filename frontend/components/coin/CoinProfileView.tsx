@@ -104,7 +104,7 @@ function ExtremeCard({
 
           <div
             className={`flex h-10 w-10 items-center justify-center rounded-full ${
-              isHigh ? "bg-red-50 text-red-500" : "bg-green-50 text-green-500"
+              isHigh ? "bg-red-50 text-red-600" : "bg-green-50 text-green-700"
             }`}
           >
             {isHigh ? <ArrowUp className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
@@ -112,7 +112,7 @@ function ExtremeCard({
         </div>
 
         <div className="flex items-center justify-between gap-3 text-sm">
-          <span className={`font-semibold ${isHigh ? "text-red-500" : "text-green-500"}`}>
+          <span className={`font-semibold ${isHigh ? "text-red-600" : "text-green-700"}`}>
             {formatPercentage(change)}
           </span>
           <span className="text-right text-muted-foreground">
@@ -145,7 +145,7 @@ function signedPercent(value: number | null) {
 
 function changeTone(value: number | null) {
   if (value === null || value === 0) return "text-gray-500";
-  return value > 0 ? "text-green-600" : "text-red-500";
+  return value > 0 ? "text-green-700" : "text-red-600";
 }
 
 /**
@@ -295,7 +295,7 @@ export default function CoinProfileView({ coin }: { coin: CoinProfile }) {
             {coin.price_change_percentage_24h !== null && (
               <div
                 className={`inline-flex items-center gap-1 self-start rounded-full px-3 py-1.5 text-sm font-semibold sm:self-end ${
-                  isPositive ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"
+                  isPositive ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"
                 }`}
               >
                 {isPositive ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
@@ -305,7 +305,7 @@ export default function CoinProfileView({ coin }: { coin: CoinProfile }) {
                     ({coin.price_change_24h >= 0 ? "+" : "-"}{formatFiatPrice(Math.abs(coin.price_change_24h), money)})
                   </span>
                 )}
-                <span className="font-normal opacity-70">24h</span>
+                <span className="font-normal">24h</span>
               </div>
             )}
           </div>

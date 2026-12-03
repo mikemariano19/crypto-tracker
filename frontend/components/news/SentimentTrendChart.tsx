@@ -55,7 +55,7 @@ export default function SentimentTrendChart({
           </div>
         </>
       ) : isLoading ? (
-        <div className="h-36 animate-pulse rounded-lg bg-muted" />
+        <div className="h-38 animate-pulse rounded-lg bg-muted" />
       ) : (
         <p className="py-6 text-center text-xs text-muted-foreground">
           The trend fills in as AI-analyzed batches arrive.

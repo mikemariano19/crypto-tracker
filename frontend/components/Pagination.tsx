@@ -68,7 +68,7 @@ export default function Pagination({
       <div className="hidden items-center gap-1 sm:flex">
         {pageItems(page, totalPages).map((item, index) =>
           item === "gap" ? (
-            <span key={`gap-${index}`} className="px-1 text-sm text-gray-400">
+            <span key={`gap-${index}`} className="px-1 text-sm text-gray-500">
               …
             </span>
           ) : (

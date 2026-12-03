@@ -7,6 +7,10 @@ import { useEffect, useRef } from "react";
 const UP_COLOR = "oklch(52.7% 0.154 150.069)";
 const DOWN_COLOR = "oklch(57.7% 0.245 27.325)";
 
+// The same steps as remapped for dark mode in globals.css.
+const UP_COLOR_DARK = "oklch(87.1% 0.15 154.449)";
+const DOWN_COLOR_DARK = "oklch(70.4% 0.191 22.216)";
+
 // Holds the colour briefly, then fades back to the text's own colour.
 const FLASH_MS = 2_000;
 const HOLD = 0.2;
@@ -36,7 +40,10 @@ export default function PriceFlash({
     if (before == null || value == null || before === value) return;
     if (!element || typeof element.animate !== "function") return;
 
-    const color = value > before ? UP_COLOR : DOWN_COLOR;
+    const isDark = document.documentElement.classList.contains("dark");
+    const up = isDark ? UP_COLOR_DARK : UP_COLOR;
+    const down = isDark ? DOWN_COLOR_DARK : DOWN_COLOR;
+    const color = value > before ? up : down;
 
     // No end keyframe: the browser fades to the element's normal colour,
     // whatever the surrounding styles make it. A new change restarts it.

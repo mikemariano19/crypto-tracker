@@ -118,7 +118,7 @@ export default function PriceAlertDialog({
                 aria-describedby={`${inputId}-hint`}
                 className="h-12 w-full rounded-xl border border-gray-200 bg-white pl-4 pr-14 text-lg font-semibold tabular-nums text-gray-900 outline-none focus-visible:border-gray-400 focus-visible:ring-3 focus-visible:ring-gray-200 aria-invalid:border-red-400 aria-invalid:ring-red-100"
               />
-              <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-semibold text-gray-400">
+              <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-semibold text-gray-500">
                 {code.toUpperCase()}
               </span>
             </div>
