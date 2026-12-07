@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { withTablePrices } from '@/lib/tablePrices';
+import { withTablePrices, withTableQuote } from '@/lib/tablePrices';
 import type { CryptoPrice } from '@/hooks/useCryptoPrices';
-import type { RankedCoin } from '@/types/crypto';
+import type { CoinProfile, RankedCoin } from '@/types/crypto';
 
 const trending = [
   { id: 'small', name: 'Small', price: 2, price_change_percentage_24h: 9 },
@@ -30,5 +30,72 @@ describe('withTablePrices', () => {
     const blank = [{ ...table[0], current_price: null }] as unknown as CryptoPrice[];
 
     expect(withTablePrices(trending, blank)).toEqual(trending);
+  });
+});
+
+describe('withTableQuote', () => {
+  const profile = {
+    id: 'bitcoin',
+    name: 'Bitcoin',
+    price: 47_679,
+    price_change_24h: 900,
+    price_change_percentage_1h: 0.4,
+    price_change_percentage_24h: 1.9,
+    price_change_percentage_7d: 3,
+    high_24h: 48_000,
+    low_24h: 45_612,
+    market_cap: 9.5e11,
+    market_cap_rank: 1,
+    total_volume: 3e10,
+    ath: 126_000,
+    last_updated: '2026-12-08T10:01:00Z',
+  } as CoinProfile;
+
+  const row = {
+    id: 'bitcoin',
+    current_price: 47_614,
+    price_change_24h: 1_085,
+    price_change_percentage_1h_in_currency: 0.3,
+    price_change_percentage_24h: 2.33,
+    price_change_percentage_7d_in_currency: 2.8,
+    high_24h: 47_900,
+    low_24h: 45_600,
+    market_cap: 9.49e11,
+    market_cap_rank: 1,
+    total_volume: 2.9e10,
+    last_updated: '2026-12-08T10:00:00Z',
+  } as CryptoPrice;
+
+  it('shows the same quote as the top bar and table', () => {
+    const coin = withTableQuote(profile, [row]);
+
+    expect(coin).toMatchObject({
+      price: 47_614,
+      price_change_percentage_24h: 2.33,
+      price_change_24h: 1_085,
+      high_24h: 47_900,
+      low_24h: 45_600,
+      last_updated: '2026-12-08T10:00:00Z',
+    });
+    // Fields the table doesn't carry stay the profile's.
+    expect(coin.ath).toBe(126_000);
+  });
+
+  it('keeps the profile for coins outside the table', () => {
+    expect(withTableQuote(profile, [{ ...row, id: 'ethereum' }])).toBe(profile);
+    expect(withTableQuote(profile, undefined)).toBe(profile);
+  });
+
+  it('keeps the profile over a saved table from an earlier visit', () => {
+    const old = { ...row, last_updated: '2026-12-05T10:00:00Z' };
+
+    expect(withTableQuote(profile, [old])).toBe(profile);
+  });
+
+  it('ignores rows saved before the API sent a full quote', () => {
+    const { high_24h, low_24h, last_updated, price_change_24h, ...partial } = row;
+    void [high_24h, low_24h, last_updated, price_change_24h];
+
+    expect(withTableQuote(profile, [partial as CryptoPrice])).toBe(profile);
   });
 });

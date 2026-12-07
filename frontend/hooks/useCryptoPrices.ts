@@ -18,6 +18,11 @@ export type CryptoPrice = {
     price_change_percentage_1h_in_currency: number | null;
     price_change_percentage_24h: number | null;
     price_change_percentage_7d_in_currency: number | null;
+    // Optional: rows cached before the API sent these lack them.
+    price_change_24h?: number | null;
+    high_24h?: number | null;
+    low_24h?: number | null;
+    last_updated?: string | null;
 };
 
 // Must match MarketData::COINS_PER_PAGE / MAX_COIN_PAGES on the backend.
