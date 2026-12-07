@@ -16,7 +16,7 @@ class MarketController extends Controller
 
     public function trending()
     {
-        return MarketData::respond('trending_coins');
+        return MarketData::respondTrending();
     }
 
     public function fearGreed()

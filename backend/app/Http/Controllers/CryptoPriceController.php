@@ -76,8 +76,18 @@ class CryptoPriceController extends Controller
             ], 422);
         }
 
+        // The live quote comes from the market snapshot when the coin is in
+        // it, so the page agrees with the table, top bar and wallets.
+        $snapshot = MarketData::snapshot();
+
         // Short freshness: the page polls this for its live price.
-        return StaleCache::respond("coin_profile_v3_{$id}", 60, fn () => self::fetchProfile($id));
+        return StaleCache::respond(
+            "coin_profile_v3_{$id}",
+            60,
+            fn () => self::fetchProfile($id),
+            view: fn (array $profile) => MarketData::withSnapshotQuote($profile, $snapshot),
+            viewId: $snapshot['cached_at'] ?? '',
+        );
     }
 
     /**
