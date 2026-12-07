@@ -171,14 +171,163 @@ class MarketData
 
     /**
      * Table rows for specific coins (the Favorites view), whatever their rank.
+     * Coins in the snapshot come from it; only the rest cost a call.
      *
      * @param  string[]  $ids  validated, sorted CoinGecko ids
      */
     public static function respondCoinsByIds(array $ids)
     {
-        $key = 'coins_ids_' . md5(implode(',', $ids));
+        $snapshot = self::snapshot();
+        $listed = array_values(array_intersect_key($snapshot['rows'] ?? [], array_flip($ids)));
+        $missing = array_values(array_diff($ids, array_column($listed, 'id')));
 
-        return StaleCache::respond($key, 120, fn () => self::coins(1, $ids));
+        if ($missing === []) {
+            return self::respondTopCoins(
+                fn (array $rows) => array_values(array_filter($rows, fn (array $row) => in_array($row['id'], $ids, true))),
+                'ids:' . md5(implode(',', $ids)),
+            );
+        }
+
+        $key = 'coins_ids_' . md5(implode(',', $missing));
+        $byRank = fn (array $rows) => collect([...$listed, ...$rows])
+            ->sortBy(fn (array $row) => $row['market_cap_rank'] ?? PHP_INT_MAX)
+            ->values()
+            ->all();
+
+        return StaleCache::respond($key, 120, fn () => self::coins(1, $missing), view: $byRank, viewId: $snapshot['cached_at'] ?? '');
+    }
+
+    // Other endpoints take a coin's live numbers from the snapshot only while
+    // it is this recent; older means CoinGecko is failing, and each endpoint
+    // falls back on its own data. market:warm keeps it under two minutes.
+    private const SNAPSHOT_MAX_AGE = 600;
+
+    /**
+     * The top-coins snapshot by coin id, read from cache without fetching,
+     * or null when there is none recent enough to use.
+     *
+     * @return array{rows: array<string, array>, fetched_at: int, cached_at: string}|null
+     */
+    public static function snapshot(): ?array
+    {
+        $entry = StaleCache::peek(self::TOP_COINS_KEY);
+
+        if (!$entry || !isset($entry['fetched_at']) || now()->getTimestamp() - $entry['fetched_at'] >= self::SNAPSHOT_MAX_AGE) {
+            return null;
+        }
+
+        return [
+            'rows' => array_column($entry['data'], null, 'id'),
+            'fetched_at' => $entry['fetched_at'],
+            'cached_at' => $entry['cached_at'],
+        ];
+    }
+
+    /**
+     * A ranked list (trending) with the snapshot's numbers for coins in it.
+     */
+    public static function withSnapshotPrices(array $coins, ?array $snapshot): array
+    {
+        return array_map(function (array $coin) use ($snapshot) {
+            $row = $snapshot['rows'][$coin['id'] ?? ''] ?? null;
+
+            // All or nothing: a price and a 24h change from different moments don't add up.
+            return $row && ($row['current_price'] ?? null) !== null ? [
+                ...$coin,
+                'price' => $row['current_price'],
+                'market_cap' => $row['market_cap'] ?? null,
+                'market_cap_rank' => $row['market_cap_rank'] ?? null,
+                'price_change_percentage_24h' => $row['price_change_percentage_24h'] ?? null,
+            ] : $coin;
+        }, $coins);
+    }
+
+    /**
+     * A coin profile with the snapshot's live quote, so its page shows the
+     * same numbers as the table. Longer-range changes stay the profile's.
+     */
+    public static function withSnapshotQuote(array $profile, ?array $snapshot): array
+    {
+        $row = $snapshot['rows'][$profile['id'] ?? ''] ?? null;
+
+        if (!$row || ($row['current_price'] ?? null) === null) {
+            return $profile;
+        }
+
+        return [
+            ...$profile,
+            'price' => $row['current_price'],
+            'high_24h' => $row['high_24h'] ?? null,
+            'low_24h' => $row['low_24h'] ?? null,
+            'price_change_24h' => $row['price_change_24h'] ?? null,
+            'price_change_percentage_1h' => $row['price_change_percentage_1h_in_currency'] ?? null,
+            'price_change_percentage_24h' => $row['price_change_percentage_24h'] ?? null,
+            'price_change_percentage_7d' => $row['price_change_percentage_7d_in_currency'] ?? null,
+            'market_cap' => $row['market_cap'] ?? null,
+            'market_cap_rank' => $row['market_cap_rank'] ?? null,
+            'total_volume' => $row['total_volume'] ?? null,
+            'last_updated' => $row['last_updated'] ?? $profile['last_updated'] ?? null,
+        ];
+    }
+
+    /**
+     * Wallet price quotes (PriceCache's shape) for the given coins that are
+     * in the snapshot. PHP is the USD price at the cached exchange rate with
+     * the USD 24h change, as the table shows it in PHP.
+     *
+     * @param  string[]  $ids
+     * @return array<string, array{quote: array, fetched_at: int, snapshot: true}>
+     */
+    public static function snapshotQuotes(array $ids): array
+    {
+        $snapshot = self::snapshot();
+        $rows = array_intersect_key($snapshot['rows'] ?? [], array_flip($ids));
+
+        if ($rows === []) {
+            return [];
+        }
+
+        $php = self::perUsd()['php'] ?? null;
+        $quotes = [];
+
+        foreach ($rows as $id => $row) {
+            if (($row['current_price'] ?? null) === null || $php === null) {
+                continue;
+            }
+
+            $updated = isset($row['last_updated']) ? strtotime($row['last_updated']) : false;
+
+            $quotes[$id] = [
+                'quote' => [
+                    'usd' => $row['current_price'],
+                    'php' => $row['current_price'] * $php,
+                    'usd_24h_change' => $row['price_change_percentage_24h'] ?? null,
+                    'php_24h_change' => $row['price_change_percentage_24h'] ?? null,
+                    'last_updated_at' => $updated === false ? null : $updated,
+                ],
+                'fetched_at' => $snapshot['fetched_at'],
+                'snapshot' => true,
+            ];
+        }
+
+        return $quotes;
+    }
+
+    /**
+     * Trending coins with the snapshot's numbers for those in it.
+     */
+    public static function respondTrending()
+    {
+        [$freshSeconds, $fetch] = self::endpoints()['trending_coins'];
+        $snapshot = self::snapshot();
+
+        return StaleCache::respond(
+            'trending_coins',
+            $freshSeconds,
+            $fetch,
+            view: fn (array $coins) => self::withSnapshotPrices($coins, $snapshot),
+            viewId: $snapshot['cached_at'] ?? '',
+        );
     }
 
     public static function coins(int $page = 1, array $ids = [], int $perPage = self::COINS_PER_PAGE): array

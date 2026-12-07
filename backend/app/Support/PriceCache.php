@@ -75,7 +75,9 @@ class PriceCache
      */
     public static function quotes(array $ids): array
     {
-        $entries = self::entries($ids);
+        // Coins in the market snapshot are priced from it, so wallets, alerts
+        // and the table show one number; only the rest cost a call here.
+        $entries = [...self::entries($ids), ...MarketData::snapshotQuotes($ids)];
         $refreshed = false;
 
         $needed = array_values(array_filter($ids, fn ($id) => !self::isFresh($entries[$id])));
@@ -222,6 +224,11 @@ class PriceCache
     {
         if (!$entry) {
             return false;
+        }
+
+        // MarketData::snapshot() only hands out a snapshot recent enough to use.
+        if (!empty($entry['snapshot'])) {
+            return true;
         }
 
         $window = $entry['quote'] === null
