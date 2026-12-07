@@ -208,7 +208,7 @@ class CoinMoves
     {
         $known = [];
 
-        foreach (['coins', 'search_index'] as $key) {
+        foreach ([MarketData::TOP_COINS_KEY, 'search_index'] as $key) {
             foreach (StaleCache::peek($key)['data'] ?? [] as $coin) {
                 if (isset($coin['id'], $coin['symbol'])) {
                     $known[$coin['id']] ??= strtoupper($coin['symbol']);

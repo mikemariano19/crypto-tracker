@@ -398,7 +398,7 @@ class PushCheckTest extends TestCase
     public function test_a_watched_coin_moving_eight_percent_in_four_hours_is_sent_once(): void
     {
         // Symbols come from the market list a page load would have cached.
-        MarketData::remember('coins');
+        MarketData::remember(MarketData::TOP_COINS_KEY);
         $watcher = $this->watcher(['solana']);
         $this->watcher(['ethereum']);
         $this->subscriber(['watch_coins' => ['solana']]); // category off
@@ -422,7 +422,7 @@ class PushCheckTest extends TestCase
 
     public function test_several_watched_coins_moving_become_one_notification(): void
     {
-        MarketData::remember('coins');
+        MarketData::remember(MarketData::TOP_COINS_KEY);
         $this->watcher(['solana', 'ethereum']);
 
         $this->check();
@@ -481,7 +481,7 @@ class PushCheckTest extends TestCase
 
     public function test_a_break_above_tested_resistance_is_sent_with_the_zone(): void
     {
-        MarketData::remember('coins');
+        MarketData::remember(MarketData::TOP_COINS_KEY);
         $this->cacheRangeCandles('solana');
         $this->watcher(['solana'], ['currency' => 'usd']);
 
