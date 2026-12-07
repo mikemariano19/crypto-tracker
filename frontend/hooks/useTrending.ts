@@ -4,7 +4,7 @@ import { listen } from '@/lib/echo';
 import { apiUrl, fetchApi } from '@/lib/api';
 import { useServerFallback } from '@/hooks/useServerFallback';
 import { withTablePrices } from '@/lib/tablePrices';
-import { coinsPageKey, type CryptoPrice } from '@/hooks/useCryptoPrices';
+import { useLiveTableRows } from '@/hooks/useCryptoPrices';
 import type { RankedCoin } from '@/types/crypto';
 
 // Shared by the home card and the /trending page.
@@ -32,9 +32,8 @@ export function useTrendingCoins(initial?: RankedCoin[] | null) {
     }
   );
 
-  // The top bar already loads and refreshes this on every page. Only read it
-  // here: useCryptoPrices would also leave the live channel on unmount.
-  const { data: table } = useSWR<CryptoPrice[]>(coinsPageKey(1), fetchApi, { revalidateOnFocus: false });
+  // One source for live prices: the same request as the top bar's.
+  const table = useLiveTableRows();
   const coins = useMemo(() => withTablePrices(data ?? [], table ?? []), [data, table]);
 
   useEffect(

@@ -1,8 +1,10 @@
 import useSWR from 'swr';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { listen } from '@/lib/echo';
 import { apiUrl, fetchApi } from '@/lib/api';
 import { useServerFallback } from '@/hooks/useServerFallback';
+import { useLiveTableRows } from '@/hooks/useCryptoPrices';
+import { byGainDesc, withTablePrices } from '@/lib/tablePrices';
 import type { RankedCoin } from '@/types/crypto';
 
 // The home card and the /top-gainers page share this key, so opening the
@@ -31,6 +33,11 @@ export function useTopGainers(initial?: RankedCoin[] | null) {
     }
   );
 
+  // One source for live prices: the same request as the top bar's. Re-sorted
+  // because the list is ordered by the 24h change it may have just updated.
+  const table = useLiveTableRows();
+  const coins = useMemo(() => byGainDesc(withTablePrices(data ?? [], table ?? [])), [data, table]);
+
   useEffect(
     () => listen<{ stats: RankedCoin[] }>('top-gainers', '.top-gainers.updated', (event) => {
       mutate(event.stats, false); // update cache without refetch
@@ -39,7 +46,7 @@ export function useTopGainers(initial?: RankedCoin[] | null) {
   );
 
   return {
-    coins: data ?? [],
+    coins,
     // SWR counts fallback data as still loading.
     isLoading: isLoading && fallbackData === undefined,
     isValidating,

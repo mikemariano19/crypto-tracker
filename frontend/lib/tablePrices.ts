@@ -111,3 +111,13 @@ function tableQuote(quote: PriceQuote, row: CryptoPrice | undefined): PriceQuote
     last_updated_at: Math.floor(rowTime / 1000),
   };
 }
+
+/**
+ * Biggest 24h gain first, as the Top Gainers list is ranked. Coins without
+ * a change go last; ties keep their order.
+ */
+export function byGainDesc(coins: RankedCoin[]): RankedCoin[] {
+  const gain = (coin: RankedCoin) => coin.price_change_percentage_24h ?? -Infinity;
+
+  return [...coins].sort((a, b) => gain(b) - gain(a));
+}
