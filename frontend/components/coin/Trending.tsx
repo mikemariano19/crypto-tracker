@@ -4,10 +4,11 @@ import { Flame } from "lucide-react";
 
 import CoinListCard from "@/components/coin/CoinListCard";
 import { METRIC_INFO } from "@/lib/metricInfo";
+import type { RankedCoin } from "@/types/crypto";
 import { useTrendingCoins } from "@/hooks/useTrending";
 
-export default function Trending() {
-  const { coins, isValidating } = useTrendingCoins();
+export default function Trending({ initial }: { initial?: RankedCoin[] | null }) {
+  const { coins, isValidating } = useTrendingCoins(initial);
 
   return (
     <CoinListCard

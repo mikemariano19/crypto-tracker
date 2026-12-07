@@ -24,6 +24,7 @@ import { sentimentTrendKey, useSentimentTrend } from "@/hooks/useSentimentTrend"
 import { useNewsRealtime } from "@/hooks/useNewsRealtime";
 import { useNow } from "@/hooks/useNow";
 import { formatClockTime, formatSignedPct } from "@/lib/formatNews";
+import type { InitialNews } from "@/lib/serverNews";
 import type { Level, NewsFilters, NewsRange, NewsSort, NewsStory, SentimentLabel } from "@/types/news";
 
 const DEFAULT_FILTERS: NewsFilters = {
@@ -86,17 +87,33 @@ function pickTopStory(stories: NewsStory[], sort: NewsSort): NewsStory | null {
   return stories.reduce((best, story) => (score(story) > score(best) ? story : best));
 }
 
-export default function NewsPage() {
-  const router = useRouter();
+interface NewsPageProps {
+  initial?: InitialNews;
+}
+
+/** The news page with its filters read from the URL. */
+export default function NewsPage({ initial }: NewsPageProps) {
   const searchParams = useSearchParams();
-  const filters = parseFilters(new URLSearchParams(searchParams.toString()));
+
+  return <NewsView search={searchParams.toString()} initial={initial} />;
+}
+
+/**
+ * The news page for a given query string. The server renders it with no
+ * filters as the Suspense fallback, so the static HTML already has stories.
+ */
+export function NewsView({ search, initial }: NewsPageProps & { search: string }) {
+  const router = useRouter();
+  const filters = parseFilters(new URLSearchParams(search));
   const hasFilters = filtersToSearch({ ...filters, range: DEFAULT_FILTERS.range, sort: DEFAULT_FILTERS.sort }) !== "";
+  // The server data is the default view, so other filters must not show it.
+  const isDefaultView = filtersToSearch(filters) === "";
 
   const { mutate } = useSWRConfig();
   const now = useNow();
-  const global = useGlobalSentiment();
-  const trend = useSentimentTrend(7);
-  const feed = useNewsFeed(filters);
+  const global = useGlobalSentiment(initial?.global);
+  const trend = useSentimentTrend(7, initial?.trend);
+  const feed = useNewsFeed(filters, isDefaultView ? initial?.feed : null);
   const { newCount, clearNewCount } = useNewsRealtime();
 
   const topRef = useRef<HTMLDivElement>(null);

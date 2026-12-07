@@ -4,10 +4,11 @@ import { TrendingUp } from "lucide-react";
 
 import CoinListCard from "@/components/coin/CoinListCard";
 import { METRIC_INFO } from "@/lib/metricInfo";
+import type { RankedCoin } from "@/types/crypto";
 import { useTopGainers } from "@/hooks/useTopGainers";
 
-export default function TopGainers() {
-  const { coins, isValidating } = useTopGainers();
+export default function TopGainers({ initial }: { initial?: RankedCoin[] | null }) {
+  const { coins, isValidating } = useTopGainers(initial);
 
   return (
     <CoinListCard

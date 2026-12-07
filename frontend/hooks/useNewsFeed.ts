@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import useSWRInfinite from 'swr/infinite';
+import useSWRInfinite, { unstable_serialize } from 'swr/infinite';
 import { apiUrl, fetchApi } from '@/lib/api';
+import { useServerFallback } from '@/hooks/useServerFallback';
 import type { NewsFilters, NewsPage } from '@/types/news';
 
 const FETCHING_POLL_MS = 8_000;
@@ -18,14 +19,25 @@ export function newsQuery(filters: NewsFilters, cursor: string | null = null): s
   return params.toString();
 }
 
-export function useNewsFeed(filters: NewsFilters) {
+/**
+ * `initial` is the default view's first page as the server rendered it:
+ * shown until the first fetch lands, so the feed doesn't start as a skeleton.
+ */
+export function useNewsFeed(filters: NewsFilters, initial?: NewsPage | null) {
+  const fallbackData = initial ? [initial] : undefined;
+
+  const getKey = (index: number, previous: NewsPage | null) => {
+    if (index > 0 && !previous?.nextCursor) return null;
+    return apiUrl(`/api/news?${newsQuery(filters, index === 0 ? null : previous?.nextCursor)}`);
+  };
+
+  useServerFallback(unstable_serialize(getKey), fallbackData);
+
   const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite<NewsPage>(
-    (index, previous: NewsPage | null) => {
-      if (index > 0 && !previous?.nextCursor) return null;
-      return apiUrl(`/api/news?${newsQuery(filters, index === 0 ? null : previous?.nextCursor)}`);
-    },
+    getKey,
     fetchApi,
     {
+      fallbackData,
       refreshInterval: 15 * 60_000,
       revalidateOnFocus: false,
       revalidateFirstPage: false,
@@ -57,7 +69,8 @@ export function useNewsFeed(filters: NewsFilters) {
   return {
     stories,
     hasMore,
-    isLoading,
+    // SWR counts fallback data as still loading.
+    isLoading: isLoading && fallbackData === undefined,
     isLoadingMore,
     isFetching,
     isValidating,

@@ -185,8 +185,8 @@ function CoinRanking({
   );
 }
 
-export function TopGainersRanking() {
-  const { coins, isLoading, isValidating, isError } = useTopGainers();
+export function TopGainersRanking({ initial }: { initial?: RankedCoin[] | null }) {
+  const { coins, isLoading, isValidating, isError } = useTopGainers(initial);
 
   return (
     <CoinRanking
@@ -202,8 +202,8 @@ export function TopGainersRanking() {
   );
 }
 
-export function TrendingRanking() {
-  const { coins, isLoading, isValidating, isError } = useTrendingCoins();
+export function TrendingRanking({ initial }: { initial?: RankedCoin[] | null }) {
+  const { coins, isLoading, isValidating, isError } = useTrendingCoins(initial);
 
   return (
     <CoinRanking

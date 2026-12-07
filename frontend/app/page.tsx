@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import CryptoTable, { MarketTable } from "@/components/coin/CryptoTable";
 import CoinStats from "@/components/coin/CoinStats";
 import { CryptoTableFallback, MarketHeading } from "@/components/coin/MarketSection";
-import { getTopCoins } from "@/lib/serverMarket";
+import { getTopCoins, getTopGainers, getTrending } from "@/lib/serverMarket";
 
 // Rebuilt in the background at most once a minute (ISR), so visitors always
 // get static HTML and never wait on the backend.
@@ -11,11 +11,16 @@ export const revalidate = 60;
 // A server component: only CoinStats and CryptoTable are client code, so the
 // rest of the page is plain HTML with nothing to hydrate.
 export default async function Home() {
-  const coins = await getTopCoins();
+  // In parallel; the cards' lists are optional, the table is what the page is for.
+  const [coins, trending, topGainers] = await Promise.all([
+    getTopCoins(),
+    getTrending({ optional: true }),
+    getTopGainers({ optional: true }),
+  ]);
 
   return (
     <div className="flex flex-col py-4 mx-auto">
-      <CoinStats />
+      <CoinStats initialTrending={trending} initialTopGainers={topGainers} />
 
       <section className="w-full pt-6">
         {/* Outside the boundary on purpose: see MarketHeading. */}
