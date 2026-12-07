@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { withTablePrices, withTableQuote } from '@/lib/tablePrices';
+import { withTablePrices, withTableQuote, withTableQuotes } from '@/lib/tablePrices';
 import type { CryptoPrice } from '@/hooks/useCryptoPrices';
 import type { CoinProfile, RankedCoin } from '@/types/crypto';
 
@@ -97,5 +97,45 @@ describe('withTableQuote', () => {
     void [high_24h, low_24h, last_updated, price_change_24h];
 
     expect(withTableQuote(profile, [partial as CryptoPrice])).toBe(profile);
+  });
+});
+
+describe('withTableQuotes', () => {
+  const row = {
+    id: 'bitcoin',
+    current_price: 50_000,
+    price_change_percentage_24h: 2,
+    last_updated: '2026-12-08T10:00:00Z',
+  } as CryptoPrice;
+
+  // PHP at 58 per USD, with the peso 0.5 points weaker on the day.
+  const quote = {
+    usd: 49_900,
+    php: 49_900 * 58,
+    usd_24h_change: 1.8,
+    php_24h_change: 2.3,
+    last_updated_at: Date.parse('2026-12-08T09:59:00Z') / 1000,
+  };
+
+  it('uses the table price in USD and carries it into PHP', () => {
+    const { bitcoin } = withTableQuotes({ bitcoin: quote }, [row]);
+
+    expect(bitcoin.usd).toBe(50_000);
+    expect(bitcoin.usd_24h_change).toBe(2);
+    expect(bitcoin.php).toBeCloseTo(50_000 * 58);
+    expect(bitcoin.php_24h_change).toBeCloseTo(2.5);
+  });
+
+  it('leaves coins outside the table, and an empty table, alone', () => {
+    const prices = { solana: quote };
+
+    expect(withTableQuotes(prices, [row])).toEqual(prices);
+    expect(withTableQuotes(prices, undefined)).toBe(prices);
+  });
+
+  it('keeps a quote much newer than a saved table', () => {
+    const old = { ...row, last_updated: '2026-12-05T10:00:00Z' };
+
+    expect(withTableQuotes({ bitcoin: quote }, [old]).bitcoin).toBe(quote);
   });
 });
