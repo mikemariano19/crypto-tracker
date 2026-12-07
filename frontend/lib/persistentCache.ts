@@ -89,7 +89,7 @@ export function createPersistentCache() {
 
   const cache: PersistentCache = {
     // The key still holds the copy restored from localStorage: nothing has
-    // been fetched for it in this tab yet.
+    // been fetched or set for it in this tab yet.
     isRestored: (key) => {
       const data = map.get(key)?.data;
       return data !== undefined && restored.get(key)?.data === data;
@@ -106,6 +106,10 @@ export function createPersistentCache() {
         prev?.isValidating === true &&
         value.isValidating === false &&
         value.error === undefined;
+
+      // A fetch that returns the same data leaves SWR holding the restored
+      // object, so isRestored has to forget the key rather than compare data.
+      if (fetched) restored.delete(key);
 
       if (value.data !== undefined) {
         const entry = restored.get(key);

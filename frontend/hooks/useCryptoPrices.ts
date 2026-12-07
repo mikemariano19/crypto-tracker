@@ -1,4 +1,5 @@
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
+import type { PersistentCache } from '@/lib/persistentCache';
 import { useEffect } from 'react';
 import { listen } from '@/lib/echo';
 import { apiUrl, fetchApi } from '@/lib/api';
@@ -33,6 +34,21 @@ export const MAX_COIN_PAGES = 20;
 // the persisted cache all share one entry.
 export function coinsPageKey(page: number) {
     return page === 1 ? apiUrl('/api/coin') : apiUrl(`/api/coin?page=${page}`);
+}
+
+/**
+ * Page 1 of the market table, for lists that show its prices so they match
+ * the top bar. Only once it has been fetched in this tab: a copy restored
+ * from an earlier visit can be days old, older than the list it would
+ * overwrite. Read-only: useCryptoPrices would also leave the live channel
+ * on unmount, and the top bar already refreshes it on every page.
+ */
+export function useLiveTableRows(): CryptoPrice[] | undefined {
+    const { cache } = useSWRConfig();
+    const key = coinsPageKey(1);
+    const { data } = useSWR<CryptoPrice[]>(key, fetchApi, { revalidateOnFocus: false });
+
+    return data && !(cache as PersistentCache).isRestored?.(key) ? data : undefined;
 }
 
 /**

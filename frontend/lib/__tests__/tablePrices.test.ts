@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { withTablePrices, withTableQuote, withTableQuotes } from '@/lib/tablePrices';
+import { byGainDesc, withTablePrices, withTableQuote, withTableQuotes } from '@/lib/tablePrices';
 import type { CryptoPrice } from '@/hooks/useCryptoPrices';
 import type { CoinProfile, RankedCoin } from '@/types/crypto';
 
@@ -137,5 +137,28 @@ describe('withTableQuotes', () => {
     const old = { ...row, last_updated: '2026-12-05T10:00:00Z' };
 
     expect(withTableQuotes({ bitcoin: quote }, [old]).bitcoin).toBe(quote);
+  });
+});
+
+describe('byGainDesc', () => {
+  it('ranks by the 24h change, missing changes last', () => {
+    const coins = [
+      { id: 'a', price_change_percentage_24h: 5 },
+      { id: 'b', price_change_percentage_24h: null },
+      { id: 'c', price_change_percentage_24h: 12 },
+      { id: 'd', price_change_percentage_24h: 5 },
+    ] as RankedCoin[];
+
+    expect(byGainDesc(coins).map((coin) => coin.id)).toEqual(['c', 'a', 'd', 'b']);
+  });
+
+  it('re-ranks a gainer whose table change moved', () => {
+    const gainers = [
+      { id: 'small', price: 2, price_change_percentage_24h: 9 },
+      { id: 'bitcoin', price: 53_736, price_change_percentage_24h: 8 },
+    ] as RankedCoin[];
+    const live = [{ ...table[0], price_change_percentage_24h: 11 }] as CryptoPrice[];
+
+    expect(byGainDesc(withTablePrices(gainers, live)).map((coin) => coin.id)).toEqual(['bitcoin', 'small']);
   });
 });

@@ -76,4 +76,18 @@ describe('isRestored', () => {
     cache.set('/api/coin', { data: [{ id: 'fresh' }] } as State);
     expect(cache.isRestored('/api/coin')).toBe(false);
   });
+
+  it('is false after a fetch that returned the same data', () => {
+    const { cache, markRestored } = createPersistentCache();
+    const restored = [{ id: 'same' }];
+
+    markRestored('/api/coin', { data: restored, savedAt: Date.now() - DAY_MS });
+    cache.set('/api/coin', { data: restored } as State);
+
+    // SWR keeps the old object when the answer is equal, flipping only isValidating.
+    cache.set('/api/coin', { data: restored, isValidating: true } as State);
+    cache.set('/api/coin', { data: restored, isValidating: false } as State);
+
+    expect(cache.isRestored('/api/coin')).toBe(false);
+  });
 });
