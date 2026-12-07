@@ -247,7 +247,7 @@ class PushCheck
             return 0;
         }
 
-        $coins = collect(MarketData::remember('coins') ?? [])->keyBy('id');
+        $coins = collect(MarketData::remember(MarketData::TOP_COINS_KEY) ?? [])->keyBy('id');
         $change = fn (string $id) => is_numeric($coins[$id]['price_change_percentage_24h'] ?? null)
             ? (float) $coins[$id]['price_change_percentage_24h']
             : null;

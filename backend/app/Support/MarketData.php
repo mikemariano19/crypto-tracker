@@ -19,6 +19,13 @@ class MarketData
 
     public const COINS_PER_PAGE = 50;
 
+    // The top coins by market cap from one CoinGecko call (its largest page),
+    // shared by table pages 1-5 and the top gainers. A new key, not 'coins':
+    // entries cached under that hold 50 rows, and would serve page 2 empty.
+    public const TOP_COINS_KEY = 'top_coins_250';
+
+    private const TOP_COINS = 250;
+
     // Top 1,000 coins. Past that it's mostly illiquid tokens, and every page
     // is another CoinGecko call against a tight free-tier rate limit.
     public const MAX_COIN_PAGES = 20;
@@ -99,8 +106,9 @@ class MarketData
     public static function endpoints(): array
     {
         return [
-            'coins' => [120, [self::class, 'coins']],
-            'top_gainers_50' => [300, [self::class, 'topGainers']],
+            // Table pages 1-5 and the top gainers are all cut from this one
+            // snapshot, so they agree with each other and cost one call.
+            self::TOP_COINS_KEY => [120, [self::class, 'topCoins']],
             'market_global' => [300, [self::class, 'global']],
             'trending_coins' => [300, [self::class, 'trending']],
             // The index itself only changes once a day.
@@ -128,14 +136,37 @@ class MarketData
     }
 
     /**
-     * One page of the market table. Page 1 is the shared 'coins' entry the
-     * warm command keeps fresh; deeper pages are cached on demand.
+     * One page of the market table. Pages inside the top-coins snapshot are
+     * slices of it, so they match each other, the top bar and the top
+     * gainers; deeper pages are cached on demand.
      */
     public static function respondCoinsPage(int $page)
     {
-        return $page === 1
-            ? self::respond('coins')
+        $offset = ($page - 1) * self::COINS_PER_PAGE;
+
+        return $offset < self::TOP_COINS
+            ? self::respondTopCoins(fn (array $rows) => array_slice($rows, $offset, self::COINS_PER_PAGE), "page{$page}")
             : StaleCache::respond("coins_page_{$page}", 180, fn () => self::coins($page));
+    }
+
+    /**
+     * The biggest positive 24h movers, from the same snapshot as the table.
+     */
+    public static function respondTopGainers()
+    {
+        return self::respondTopCoins(fn (array $rows) => self::topGainers($rows), 'gainers');
+    }
+
+    private static function respondTopCoins(callable $view, string $viewId)
+    {
+        [$freshSeconds, $fetch] = self::endpoints()[self::TOP_COINS_KEY];
+
+        return StaleCache::respond(self::TOP_COINS_KEY, $freshSeconds, $fetch, view: $view, viewId: $viewId);
+    }
+
+    public static function topCoins(): array
+    {
+        return self::coins(1, perPage: self::TOP_COINS);
     }
 
     /**
@@ -150,12 +181,12 @@ class MarketData
         return StaleCache::respond($key, 120, fn () => self::coins(1, $ids));
     }
 
-    public static function coins(int $page = 1, array $ids = []): array
+    public static function coins(int $page = 1, array $ids = [], int $perPage = self::COINS_PER_PAGE): array
     {
         $coins = CoinGecko::get('/coins/markets', [
             'vs_currency' => 'usd',
             'order' => 'market_cap_desc',
-            'per_page' => $ids ? 250 : self::COINS_PER_PAGE,
+            'per_page' => $ids ? 250 : $perPage,
             'page' => $page,
             'price_change_percentage' => '1h,24h,7d',
             ...($ids ? ['ids' => implode(',', $ids)] : []),
@@ -183,18 +214,12 @@ class MarketData
     }
 
     /**
-     * Biggest positive 24h movers among the top 250 coins by market cap.
+     * Biggest positive 24h movers among the top coins by market cap.
+     *
+     * @param  array  $coins  rows of the top-coins snapshot
      */
-    public static function topGainers(): array
+    public static function topGainers(array $coins): array
     {
-        $coins = CoinGecko::get('/coins/markets', [
-            'vs_currency' => 'usd',
-            'order' => 'market_cap_desc',
-            'per_page' => 250,
-            'page' => 1,
-            'price_change_percentage' => '24h',
-        ]);
-
         return collect($coins)
             ->filter(fn ($coin) =>
                 isset($coin['price_change_percentage_24h'])

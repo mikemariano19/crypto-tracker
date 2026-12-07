@@ -27,20 +27,30 @@ class StaleCache
     /**
      * @param  callable|null  $fallback  Builds a substitute entry (or null)
      *   when nothing is cached for this key and upstream is unavailable.
+     * @param  callable|null  $view  Serves part of the cached data (a table
+     *   page, the top gainers), so several endpoints share one upstream
+     *   snapshot and always agree. `$viewId` keeps their ETags apart.
      */
-    public static function respond(string $key, int $freshSeconds, callable $fetch, ?callable $fallback = null): JsonResponse
-    {
+    public static function respond(
+        string $key,
+        int $freshSeconds,
+        callable $fetch,
+        ?callable $fallback = null,
+        ?callable $view = null,
+        string $viewId = '',
+    ): JsonResponse {
         $entryKey = "swr:{$key}";
         $cooldownKey = "swr:{$key}:cooldown";
+        $hit = fn (array $entry, string $source, bool $stale) => self::hit($entry, $source, $stale, $view, $viewId);
 
         $entry = Cache::get($entryKey);
 
         if (self::isFresh($entry, $freshSeconds)) {
-            return self::hit($entry, 'cache', false);
+            return $hit($entry, 'cache', false);
         }
 
         if ($entry && Cache::has($cooldownKey)) {
-            return self::hit($entry, 'stale-cache', true);
+            return $hit($entry, 'stale-cache', true);
         }
 
         $lock = Cache::lock("swr:{$key}:lock", 20);
@@ -48,7 +58,7 @@ class StaleCache
         if (!$lock->get()) {
             if ($entry) {
                 // Someone else is already refreshing; don't pile on.
-                return self::hit($entry, 'stale-cache', true);
+                return $hit($entry, 'stale-cache', true);
             }
 
             // Cold cache: wait briefly for the in-flight refresh to land.
@@ -62,8 +72,8 @@ class StaleCache
             $entry = Cache::get($entryKey);
 
             return $entry
-                ? self::hit($entry, 'cache', false)
-                : self::fallbackOrUnavailable($fallback);
+                ? $hit($entry, 'cache', false)
+                : self::fallbackOrUnavailable($fallback, $hit);
         }
 
         try {
@@ -79,12 +89,12 @@ class StaleCache
         }
 
         if ($fresh) {
-            return self::hit($fresh, 'upstream', false);
+            return $hit($fresh, 'upstream', false);
         }
 
         return $entry
-            ? self::hit($entry, 'stale-cache', true)
-            : self::fallbackOrUnavailable($fallback);
+            ? $hit($entry, 'stale-cache', true)
+            : self::fallbackOrUnavailable($fallback, $hit);
     }
 
     /**
@@ -220,9 +230,11 @@ class StaleCache
         ]);
     }
 
-    private static function hit(array $entry, string $source, bool $stale): JsonResponse
+    private static function hit(array $entry, string $source, bool $stale, ?callable $view = null, string $viewId = ''): JsonResponse
     {
-        return self::jsonResponse($entry['data'], $entry['cached_at'], $source, $stale, $entry['cached_at']);
+        $data = $view ? $view($entry['data']) : $entry['data'];
+
+        return self::jsonResponse($data, $entry['cached_at'], $source, $stale, $entry['cached_at'] . $viewId);
     }
 
     /**
@@ -253,12 +265,12 @@ class StaleCache
         return $response;
     }
 
-    private static function fallbackOrUnavailable(?callable $fallback): JsonResponse
+    private static function fallbackOrUnavailable(?callable $fallback, callable $hit): JsonResponse
     {
         $entry = $fallback ? $fallback() : null;
 
         return $entry
-            ? self::hit($entry, 'derived-cache', true)
+            ? $hit($entry, 'derived-cache', true)
             : self::unavailable();
     }
 
