@@ -2,17 +2,26 @@ import useSWR from 'swr';
 import { useEffect } from 'react';
 import { listen } from '@/lib/echo';
 import { apiUrl, fetchApi } from '@/lib/api';
+import { useServerFallback } from '@/hooks/useServerFallback';
 import type { RankedCoin } from '@/types/crypto';
 
 // The home card and the /top-gainers page share this key, so opening the
 // full list is instant once the card has loaded.
 const TOP_GAINERS_KEY = apiUrl('/api/top-gainers');
 
-export function useTopGainers() {
+/**
+ * `initial` is the list as the server rendered it, shown until the first
+ * fetch lands so the list never starts empty.
+ */
+export function useTopGainers(initial?: RankedCoin[] | null) {
+  const fallbackData = initial ?? undefined;
+  useServerFallback(TOP_GAINERS_KEY, fallbackData);
+
   const { data, error, isLoading, isValidating, mutate } = useSWR<RankedCoin[]>(
     TOP_GAINERS_KEY,
     fetchApi,
     {
+      fallbackData,
       refreshInterval: 30_000,
       revalidateOnFocus: false,
       keepPreviousData: true,
@@ -31,7 +40,8 @@ export function useTopGainers() {
 
   return {
     coins: data ?? [],
-    isLoading,
+    // SWR counts fallback data as still loading.
+    isLoading: isLoading && fallbackData === undefined,
     isValidating,
     isError: !!error,
     mutate,

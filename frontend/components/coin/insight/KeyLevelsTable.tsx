@@ -37,7 +37,7 @@ export default function KeyLevelsTable({ zones, money, timeframe }: { zones: Pri
               <tr key={zone.id} className="border-t">
                 <th
                   scope="row"
-                  className={`py-1.5 text-left font-bold ${zone.type === "resistance" ? "text-red-500" : "text-green-600"}`}
+                  className={`py-1.5 text-left font-bold ${zone.type === "resistance" ? "text-red-600" : "text-green-700"}`}
                 >
                   {zone.id}
                   <span className="sr-only"> {zone.type}</span>

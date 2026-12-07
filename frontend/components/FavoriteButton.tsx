@@ -39,14 +39,14 @@ export default function FavoriteButton({
       onMouseDown={(event) => event.preventDefault()}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-md transition-colors hover:bg-amber-50",
-        size === "sm" ? "h-6 w-6" : "h-9 w-9 border bg-white",
+        size === "sm" ? "relative h-6 w-6 after:absolute after:-inset-x-1 after:-inset-y-2.5" : "h-9 w-9 border bg-white",
         className
       )}
     >
       <Star
         className={cn(
           size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4",
-          active ? "fill-amber-400 text-amber-400" : "text-gray-300 hover:text-amber-400"
+          active ? "fill-amber-400 text-amber-400" : "text-gray-400 hover:text-amber-400"
         )}
       />
     </button>

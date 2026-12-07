@@ -23,13 +23,15 @@ function formatAgo(seconds: number) {
 }
 
 /**
- * "Updated 12s ago" with a live dot. Renders nothing on the server so the
+ * "Updated 12s ago" with a live dot. Renders no text on the server so the
  * relative time can't cause a hydration mismatch.
  */
 export default function UpdatedAgo({ timestamp }: { timestamp: string | null }) {
   const current = useSyncExternalStore(subscribe, () => now, () => 0);
 
-  if (!timestamp || !current) return null;
+  if (!timestamp) return null;
+  // Holds the label's place until the clock starts, so its neighbours don't move.
+  if (!current) return <span className="min-w-27" aria-hidden="true" />;
 
   const updatedAt = new Date(timestamp).getTime();
   if (Number.isNaN(updatedAt)) return null;
@@ -39,7 +41,7 @@ export default function UpdatedAgo({ timestamp }: { timestamp: string | null }) 
   const isFresh = seconds < 300;
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+    <span className="inline-flex min-w-27 items-center gap-1.5 text-xs text-muted-foreground">
       <span className="relative flex h-2 w-2">
         {isFresh && (
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />

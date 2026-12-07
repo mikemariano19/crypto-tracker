@@ -75,6 +75,7 @@ export default function NavBar() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={`
                   flex
                   items-center
@@ -108,6 +109,7 @@ export default function NavBar() {
         <Link
           href="/alerts"
           aria-label="Alerts"
+          aria-current={pathname.startsWith("/alerts") ? "page" : undefined}
           title="Alerts"
           className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors hover:bg-gray-100 ${
             pathname.startsWith("/alerts") ? "text-gray-900" : "text-gray-500"

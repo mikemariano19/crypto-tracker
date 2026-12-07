@@ -19,7 +19,7 @@ export default function BottomNav() {
     <nav
       aria-label="Main"
       // A keyboard user tabbing into a hidden bar must be able to see the link.
-      className={`fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-300 ease-out motion-reduce:transition-none has-[:focus-visible]:translate-y-0 lg:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-300 ease-(--ease-sheet) motion-reduce:transition-none has-[:focus-visible]:translate-y-0 lg:hidden ${
         hidden ? "translate-y-full" : "translate-y-0"
       }`}
     >

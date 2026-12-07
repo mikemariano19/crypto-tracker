@@ -24,6 +24,7 @@ import { sentimentTrendKey, useSentimentTrend } from "@/hooks/useSentimentTrend"
 import { useNewsRealtime } from "@/hooks/useNewsRealtime";
 import { useNow } from "@/hooks/useNow";
 import { formatClockTime, formatSignedPct } from "@/lib/formatNews";
+import type { InitialNews } from "@/lib/serverNews";
 import type { Level, NewsFilters, NewsRange, NewsSort, NewsStory, SentimentLabel } from "@/types/news";
 
 const DEFAULT_FILTERS: NewsFilters = {
@@ -86,17 +87,33 @@ function pickTopStory(stories: NewsStory[], sort: NewsSort): NewsStory | null {
   return stories.reduce((best, story) => (score(story) > score(best) ? story : best));
 }
 
-export default function NewsPage() {
-  const router = useRouter();
+interface NewsPageProps {
+  initial?: InitialNews;
+}
+
+/** The news page with its filters read from the URL. */
+export default function NewsPage({ initial }: NewsPageProps) {
   const searchParams = useSearchParams();
-  const filters = parseFilters(new URLSearchParams(searchParams.toString()));
+
+  return <NewsView search={searchParams.toString()} initial={initial} />;
+}
+
+/**
+ * The news page for a given query string. The server renders it with no
+ * filters as the Suspense fallback, so the static HTML already has stories.
+ */
+export function NewsView({ search, initial }: NewsPageProps & { search: string }) {
+  const router = useRouter();
+  const filters = parseFilters(new URLSearchParams(search));
   const hasFilters = filtersToSearch({ ...filters, range: DEFAULT_FILTERS.range, sort: DEFAULT_FILTERS.sort }) !== "";
+  // The server data is the default view, so other filters must not show it.
+  const isDefaultView = filtersToSearch(filters) === "";
 
   const { mutate } = useSWRConfig();
   const now = useNow();
-  const global = useGlobalSentiment();
-  const trend = useSentimentTrend(7);
-  const feed = useNewsFeed(filters);
+  const global = useGlobalSentiment(initial?.global);
+  const trend = useSentimentTrend(7, initial?.trend);
+  const feed = useNewsFeed(filters, isDefaultView ? initial?.feed : null);
   const { newCount, clearNewCount } = useNewsRealtime();
 
   const topRef = useRef<HTMLDivElement>(null);
@@ -166,6 +183,7 @@ export default function NewsPage() {
   const topStory = pickTopStory(feed.stories, filters.sort);
   const restStories = feed.stories.filter((story) => story !== topStory);
   const snapshot = global.snapshot;
+  const isSnapshotLoading = snapshot === null && global.isLoading;
   const hasAnyData = snapshot !== null || feed.stories.length > 0;
   const refreshFailed = (feed.isError || global.isError) && hasAnyData;
 
@@ -258,7 +276,7 @@ export default function NewsPage() {
             {snapshot.market && (
               <span className="ml-auto whitespace-nowrap text-muted-foreground">
                 Mkt cap 24h{" "}
-                <span className={`font-semibold ${snapshot.market.marketCapChange24hPct >= 0 ? "text-green-600" : "text-red-500"}`}>
+                <span className={`font-semibold ${snapshot.market.marketCapChange24hPct >= 0 ? "text-green-700" : "text-red-600"}`}>
                   {formatSignedPct(snapshot.market.marketCapChange24hPct, 1)}
                 </span>
               </span>
@@ -277,9 +295,9 @@ export default function NewsPage() {
           aria-label="Market sentiment details"
           className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
         >
-          <SentimentByAssetList assets={snapshot?.byAsset ?? []} activeAsset={filters.asset} onSelect={showAsset} />
+          <SentimentByAssetList assets={snapshot?.byAsset ?? []} isLoading={isSnapshotLoading} activeAsset={filters.asset} onSelect={showAsset} />
           <SentimentTrendChart points={trend.points} isLoading={trend.isLoading} />
-          <TrendingTags tags={snapshot?.trendingTags ?? []} />
+          <TrendingTags tags={snapshot?.trendingTags ?? []} isLoading={isSnapshotLoading} />
         </aside>
 
         <section aria-labelledby="news-feed-title" className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">

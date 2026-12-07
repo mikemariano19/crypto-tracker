@@ -59,7 +59,7 @@ export const SENTIMENT_STYLES: Record<
   bullish: {
     text: 'text-green-700',
     bg: 'bg-green-50',
-    bar: 'bg-green-600',
+    bar: 'bg-green-700 dark:bg-green-600',
     barText: 'text-white',
     stripe: 'border-l-green-600',
     hex: '#16a34a',

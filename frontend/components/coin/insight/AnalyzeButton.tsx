@@ -33,7 +33,7 @@ export default function AnalyzeButton({ isRunning, isReady, onClick }: Props) {
         type="button"
         onClick={onClick}
         disabled={isRunning}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-xs font-semibold text-background transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
+        className="inline-flex items-center gap-1.5 h-8 rounded-lg bg-foreground px-3 text-xs font-semibold text-background transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
       >
         {isRunning ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

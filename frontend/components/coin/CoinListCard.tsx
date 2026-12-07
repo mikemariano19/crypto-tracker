@@ -67,7 +67,10 @@ function RowShell({ children }: { children: React.ReactNode }) {
 }
 
 function PlaceholderRow({ pulse }: { pulse: boolean }) {
-  const tone = pulse ? "animate-pulse bg-muted" : "bg-muted/60";
+  // Once loaded, a short list is just short: blank rows keep the height.
+  if (!pulse) return <div className="h-13" aria-hidden="true" />;
+
+  const tone = "animate-pulse bg-muted";
 
   return (
     <RowShell>
@@ -138,7 +141,8 @@ export default function CoinListCard({
       </CardHeader>
 
       <CardContent className="flex-1">
-        <div className="divide-y">
+        {/* A rule above each row but the first, so blank rows don't get one. */}
+        <div className="[&>a+a]:border-t">
           {preview.map((coin) => (
             <Link
               key={coin.id}

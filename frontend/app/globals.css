@@ -60,7 +60,7 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.53 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -73,6 +73,8 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
+  --ease-pop: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -230,9 +232,81 @@
     cursor: not-allowed;
   }
   /* The faint default ring is hard to spot on white; keyboard users get a
-     solid outline on links. :where keeps it easy for a component to override. */
-  :where(a[href]):focus-visible {
+     solid outline on links and buttons. :where keeps it easy for a component to override. */
+  :where(a[href], button, summary):focus-visible {
     outline: 2px solid var(--foreground);
     outline-offset: 2px;
+  }
+}
+
+@layer base {
+  ::selection {
+    background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
+  /* No 300ms double-tap wait, and no grey flash over our own pressed states. */
+  a,
+  button,
+  select,
+  summary,
+  label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* iOS zooms the page when a focused field is under 16px. Unlayered, so it
+   wins over the text-sm and text-xs utilities. */
+@media (pointer: coarse) {
+  :is(input, select, textarea):is(.text-xs, .text-sm) {
+    font-size: 16px;
+  }
+}
+
+/* Radix popovers grow from their trigger and leave faster than they arrive. */
+@layer components {
+  .pop {
+    transform-origin: var(--radix-popover-content-transform-origin);
+  }
+  .pop[data-state="open"] {
+    animation: pop-in 150ms var(--ease-pop);
+  }
+  .pop[data-state="closed"] {
+    animation: pop-out 100ms var(--ease-pop);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+/* Reduced motion keeps fades and spinners, which explain state, and drops
+   movement and endless pulsing. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-ping {
+    animation: none;
+  }
+  .animate-in,
+  .animate-out,
+  [class*=":animate-in"],
+  [class*=":animate-out"] {
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+  }
+  .pop[data-state] {
+    animation: none;
+  }
+  button {
+    scale: none !important;
   }
 }

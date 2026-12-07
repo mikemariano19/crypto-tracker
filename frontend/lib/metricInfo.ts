@@ -60,6 +60,16 @@ export const METRIC_INFO = {
     description:
       "The total value of all crypto traded across exchanges in the last 24 hours. Rising volume confirms a price move; a move on low volume is easier to reverse.",
   },
+  favorites: {
+    title: "Your Favorites",
+    description:
+      "Coins you starred, largest by market cap first. Saved only in this browser.",
+  },
+  topLosers: {
+    title: "Top Losers",
+    description:
+      "The biggest 24h price drops among the top 50 coins by market cap. Star a coin and your favorites show here instead.",
+  },
   trending: {
     title: "Trending",
     description:

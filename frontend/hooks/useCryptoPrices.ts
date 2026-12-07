@@ -2,6 +2,7 @@ import useSWR from 'swr';
 import { useEffect } from 'react';
 import { listen } from '@/lib/echo';
 import { apiUrl, fetchApi } from '@/lib/api';
+import { useServerFallback } from '@/hooks/useServerFallback';
 
 
 
@@ -58,6 +59,7 @@ export function useCoinsByIds(ids: string[]) {
  */
 export function useCryptoPrices(page = 1, initial?: CryptoPrice[]) {
     const fallbackData = page === 1 ? initial : undefined;
+    useServerFallback(coinsPageKey(page), fallbackData);
 
     const { data, mutate, error, isLoading, isValidating } = useSWR<CryptoPrice[]>(coinsPageKey(page), fetchApi, {
         fallbackData,

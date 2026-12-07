@@ -9,6 +9,7 @@ import { apiUrl, fetchApi } from '@/lib/api';
 type MarketCap = {
     market_cap: number;
     change_24h: number;
+    volume_24h: number;
     active_cryptocurrencies: number;
     updated_at: number;
     btc_dominance: number;
@@ -35,6 +36,7 @@ export default function useGlobalStats() {
     return {
         marketCap: data?.market_cap,
         changePercentage: data?.change_24h || 0,
+        volume_24h: data?.volume_24h,
         coinsCount: data?.active_cryptocurrencies || 0,
         // undefined until loaded, so the UI can show a placeholder instead of 0%
         btc_dominance: data?.btc_dominance,

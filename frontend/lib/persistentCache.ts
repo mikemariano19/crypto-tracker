@@ -2,14 +2,23 @@ import type { Cache, State } from 'swr';
 
 const STORAGE_KEY = 'crypto-tracker:swr-cache:v1';
 
-// Persisted data older than this is too out of date to show, even briefly.
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// Old data beats an empty page: it shows only until the hook's own fetch
+// lands, and the server's copy replaces it first where a page has one
+// (useServerFallback). Past a week it's too out of date to show at all.
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+// useSWRInfinite keeps its list of pages under this prefix.
+const INFINITE_PREFIX = '$inf$';
 
 const SAVE_DELAY_MS = 1000;
 
 export type PersistedEntry = {
   data: unknown;
   savedAt: number;
+};
+
+export type PersistentCache = Cache & {
+  isRestored: (key: string) => boolean;
 };
 
 export function loadPersistedEntries(): Record<string, PersistedEntry> {
@@ -48,11 +57,15 @@ export function createPersistentCache() {
     const out: Record<string, PersistedEntry> = {};
 
     map.forEach((state, key) => {
-      // Keys starting with "$" are SWR internals (infinite/subscription).
+      const isInfinite = key.startsWith(INFINITE_PREFIX);
+
+      // Other keys starting with "$" are SWR internals or app state that must
+      // not outlive the tab ($push:state). An infinite list (the news feed)
+      // is what its hook shows, so without it the feed would start empty.
       // Charts are ~25KB per coin and range, too big for localStorage's quota;
       // search results are throwaway, one entry per keystroke.
       if (
-        key.startsWith('$') ||
+        (key.startsWith('$') && !isInfinite) ||
         key.includes('/chart') ||
         key.includes('/api/search') ||
         // Analyses have their own expiry, and the server holds the shared copy.
@@ -61,7 +74,10 @@ export function createPersistentCache() {
         key.includes('/api/prices') ||
         state?.data === undefined
       ) return;
-      out[key] = { data: state.data, savedAt: savedAt.get(key) ?? Date.now() };
+      // Only an infinite list's first page: "Load more" pages are fetched
+      // again on demand, and their cursors go stale anyway.
+      const data = isInfinite && Array.isArray(state.data) ? state.data.slice(0, 1) : state.data;
+      out[key] = { data, savedAt: savedAt.get(key) ?? Date.now() };
     });
 
     try {
@@ -71,7 +87,13 @@ export function createPersistentCache() {
     }
   };
 
-  const cache: Cache = {
+  const cache: PersistentCache = {
+    // The key still holds the copy restored from localStorage: nothing has
+    // been fetched for it in this tab yet.
+    isRestored: (key) => {
+      const data = map.get(key)?.data;
+      return data !== undefined && restored.get(key)?.data === data;
+    },
     keys: () => map.keys(),
     get: (key) => map.get(key),
     delete: (key) => {
