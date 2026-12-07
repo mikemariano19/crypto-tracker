@@ -1,4 +1,5 @@
 import type { CryptoPrice } from '@/hooks/useCryptoPrices';
+import type { PriceMap, PriceQuote } from '@/lib/wallet/prices';
 import type { CoinProfile, RankedCoin } from '@/types/crypto';
 
 // A table row this much older than the profile is a saved copy from an
@@ -65,4 +66,48 @@ export function withTablePrices(coins: RankedCoin[], table: CryptoPrice[]): Rank
       price_change_percentage_24h: row.price_change_percentage_24h,
     };
   });
+}
+
+/**
+ * Wallet quotes with the market table's live USD numbers, so a holding's
+ * price matches the top bar, the table and the coin page, changing at the
+ * same moment. PHP follows at the quote's own PHP/USD rate, keeping its
+ * exchange-rate move in the 24h change. Coins outside the table, and quotes
+ * much newer than a table saved from an earlier visit, stay as they are.
+ */
+export function withTableQuotes(prices: PriceMap, table: CryptoPrice[] | undefined): PriceMap {
+  if (!table?.length) return prices;
+
+  const rows = new Map(table.map((row) => [row.id, row]));
+  const out: PriceMap = {};
+
+  for (const [id, quote] of Object.entries(prices)) {
+    out[id] = tableQuote(quote, rows.get(id));
+  }
+
+  return out;
+}
+
+function tableQuote(quote: PriceQuote, row: CryptoPrice | undefined): PriceQuote {
+  const rowTime = time(row?.last_updated);
+  if (!row || row.current_price == null || rowTime === null) return quote;
+
+  const quoteTime = quote.last_updated_at === null ? null : quote.last_updated_at * 1000;
+  if (quoteTime !== null && quoteTime - rowTime > MAX_TABLE_LAG_MS) return quote;
+
+  const usd = row.current_price;
+  const usdChange = row.price_change_percentage_24h;
+  const phpPerUsd = quote.php !== null && quote.usd ? quote.php / quote.usd : null;
+  // The PHP change minus the USD change is the peso's own move that day.
+  const fxMove = quote.php_24h_change !== null && quote.usd_24h_change !== null
+    ? quote.php_24h_change - quote.usd_24h_change
+    : null;
+
+  return {
+    usd,
+    usd_24h_change: usdChange,
+    php: phpPerUsd === null ? quote.php : usd * phpPerUsd,
+    php_24h_change: usdChange === null || fxMove === null ? quote.php_24h_change : usdChange + fxMove,
+    last_updated_at: Math.floor(rowTime / 1000),
+  };
 }

@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import useSWR from 'swr';
-import { apiUrl, fetchApiWithMeta, type ApiResult } from '@/lib/api';
+import { apiUrl, fetchApi, fetchApiWithMeta, type ApiResult } from '@/lib/api';
+import { coinsPageKey, type CryptoPrice } from '@/hooks/useCryptoPrices';
+import { withTableQuotes } from '@/lib/tablePrices';
 import {
   mergeSavedPrices,
   priceIds,
@@ -76,13 +78,20 @@ export function useCoinPrices(coinIds: readonly string[]): CoinPrices {
     },
   });
 
+  // The top bar already loads and refreshes this on every page. Only read it
+  // here: useCryptoPrices would also leave the live channel on unmount.
+  const { data: table } = useSWR<CryptoPrice[]>(ids.length > 0 ? coinsPageKey(1) : null, fetchApi, {
+    revalidateOnFocus: false,
+  });
+
   const refresh = useCallback(() => {
     void mutate();
   }, [mutate]);
 
   return useMemo(() => {
     const fallback = ids.length > 0 ? savedPrices() : null;
-    const prices = withFallback(data?.data, fallback, ids);
+    // One source for live prices: the same request as the top bar's.
+    const prices = withTableQuotes(withFallback(data?.data, fallback, ids), table);
     const missing = ids.filter((id) => !prices[id]);
     const usingSaved = !data && fallback !== null && Object.keys(prices).length > 0;
 
@@ -99,5 +108,5 @@ export function useCoinPrices(coinIds: readonly string[]): CoinPrices {
       isRefreshing: isValidating,
       refresh,
     };
-  }, [data, error, ids, isLoading, isValidating, refresh]);
+  }, [data, error, ids, isLoading, isValidating, refresh, table]);
 }
