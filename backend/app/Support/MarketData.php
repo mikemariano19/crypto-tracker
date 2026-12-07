@@ -173,6 +173,12 @@ class MarketData
             'price_change_percentage_1h_in_currency' => $coin['price_change_percentage_1h_in_currency'] ?? null,
             'price_change_percentage_24h' => $coin['price_change_percentage_24h'] ?? null,
             'price_change_percentage_7d_in_currency' => $coin['price_change_percentage_7d_in_currency'] ?? null,
+            // A whole quote, so a coin's page can show the table's numbers
+            // (the same ones as the top bar) instead of its own profile's.
+            'price_change_24h' => $coin['price_change_24h'] ?? null,
+            'high_24h' => $coin['high_24h'] ?? null,
+            'low_24h' => $coin['low_24h'] ?? null,
+            'last_updated' => $coin['last_updated'] ?? null,
         ], $coins);
     }
 

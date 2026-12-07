@@ -1,10 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
 import useSWR from "swr";
 import { RefreshCw } from "lucide-react";
 
 import CoinProfileView, { CoinProfileSkeleton } from "@/components/coin/CoinProfileView";
+import { coinsPageKey, type CryptoPrice } from "@/hooks/useCryptoPrices";
 import { apiUrl, fetchApi } from "@/lib/api";
+import { withTableQuote } from "@/lib/tablePrices";
 import type { CoinProfile } from "@/types/crypto";
 
 const LIVE_REFRESH_MS = 30_000;
@@ -37,8 +40,14 @@ export default function CoinProfileLive({
     }
   );
 
+  // The top bar already loads and refreshes this on every page. Only read it
+  // here: useCryptoPrices would also leave the live channel on unmount.
+  const { data: table } = useSWR<CryptoPrice[]>(coinsPageKey(1), fetchApi, { revalidateOnFocus: false });
+
   // localStorage may hold an older copy than the server just rendered.
-  const coin = updatedAt(initial) > updatedAt(data) ? initial : data;
+  const profile = updatedAt(initial) > updatedAt(data) ? initial : data;
+  // One source for the live numbers: the same request as the top bar's.
+  const coin = useMemo(() => profile && withTableQuote(profile, table), [profile, table]);
 
   if (coin) {
     return <CoinProfileView coin={coin} />;
