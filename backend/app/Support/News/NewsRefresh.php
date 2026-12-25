@@ -3,6 +3,7 @@
 namespace App\Support\News;
 
 use App\Jobs\FetchNews;
+use App\Models\NewsBatch;
 use App\Models\NewsCluster;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -19,9 +20,45 @@ class NewsRefresh
 
     private const COOLDOWN_KEY = 'news:auto-fetch-cooldown';
 
+    private const STALE_CHECK_KEY = 'news:stale-check-cooldown';
+
     // Matches FetchNews::$timeout. If no worker picks the job up, the page
     // stops showing "fetching" after this long.
     private const TTL_SECONDS = 600;
+
+    /**
+     * Queues a fetch when no run has started for a whole schedule interval.
+     * The free host sleeps when idle, so the scheduler misses most of its
+     * on-the-hour runs; the visit that wakes it catches the feed up instead.
+     * Quiet: the feed still has stories, so the page shows no "fetching".
+     */
+    public static function startIfStale(): void
+    {
+        // Checked at most once per cooldown, so busy feeds don't query on
+        // every request.
+        if (!Cache::add(self::STALE_CHECK_KEY, true, self::TTL_SECONDS)) {
+            return;
+        }
+
+        $since = CarbonImmutable::now()->subHours(NewsSchedule::intervalHours());
+
+        // A failed run counts too: retrying it every visit would hammer the
+        // sources. 'analysis' batches come from news:analyze, not a fetch.
+        $recent = NewsBatch::whereIn('status', ['running', 'published', 'failed'])
+            ->where('started_at', '>=', $since)
+            ->exists();
+
+        if ($recent) {
+            return;
+        }
+
+        try {
+            // ShouldBeUnique drops this if a run is already queued.
+            FetchNews::dispatch();
+        } catch (\Throwable $e) {
+            Log::warning('Could not queue news fetch', ['message' => $e->getMessage()]);
+        }
+    }
 
     /**
      * @return bool whether a fetch is under way

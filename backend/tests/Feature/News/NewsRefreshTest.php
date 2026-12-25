@@ -4,6 +4,7 @@ namespace Tests\Feature\News;
 
 use App\Jobs\FetchNews;
 use App\Models\NewsArticle;
+use App\Models\NewsBatch;
 use App\Models\NewsCluster;
 use App\Support\News\NewsPipeline;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,6 +40,7 @@ class NewsRefreshTest extends TestCase
     public function test_feed_with_stories_starts_no_fetch_and_stays_cacheable(): void
     {
         $this->story('SEC approves Solana ETF', hoursAgo: 1);
+        $this->batch('published', hoursAgo: 1);
 
         $response = $this->getJson('/api/news')->assertOk()->assertJsonPath('data.fetching', false);
 
@@ -58,6 +60,7 @@ class NewsRefreshTest extends TestCase
     public function test_a_filter_with_no_matches_does_not_start_a_fetch(): void
     {
         $this->story('SEC approves Solana ETF', hoursAgo: 1);
+        $this->batch('published', hoursAgo: 1);
 
         $this->getJson('/api/news?asset=DOGE')
             ->assertJsonCount(0, 'data.items')
@@ -105,11 +108,62 @@ class NewsRefreshTest extends TestCase
     {
         $this->getJson('/api/news');
         // The queue worker releases this lock when a job finishes.
-        Cache::lock('laravel_unique_job:' . FetchNews::class . ':')->forceRelease();
+        Cache::lock('laravel_unique_job:'.FetchNews::class.':')->forceRelease();
         $this->travel(11)->minutes();
         $this->getJson('/api/news')->assertJsonPath('data.fetching', true);
 
         Queue::assertPushed(FetchNews::class, 2);
+    }
+
+    public function test_stale_feed_quietly_queues_one_catch_up_fetch(): void
+    {
+        // The scheduler slept through its runs: stories remain, but the last
+        // run is older than the 6-hour interval.
+        $this->story('SEC approves Solana ETF', hoursAgo: 8);
+        $this->batch('published', hoursAgo: 9);
+
+        $this->getJson('/api/news')->assertOk()->assertJsonPath('data.fetching', false);
+        $this->getJson('/api/news')->assertOk();
+
+        Queue::assertPushed(FetchNews::class, 1);
+    }
+
+    public function test_recent_failed_run_counts_as_a_try(): void
+    {
+        $this->story('SEC approves Solana ETF', hoursAgo: 8);
+        $this->batch('failed', hoursAgo: 1);
+
+        $this->getJson('/api/news')->assertOk();
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_analysis_only_batch_does_not_count_as_a_fetch(): void
+    {
+        $this->story('SEC approves Solana ETF', hoursAgo: 8);
+        $this->batch('analysis', hoursAgo: 1);
+
+        $this->getJson('/api/news')->assertOk();
+
+        Queue::assertPushed(FetchNews::class, 1);
+    }
+
+    public function test_stale_check_runs_again_after_its_cooldown(): void
+    {
+        $this->story('SEC approves Solana ETF', hoursAgo: 8);
+        $this->batch('published', hoursAgo: 9);
+
+        $this->getJson('/api/news');
+        Cache::lock('laravel_unique_job:'.FetchNews::class.':')->forceRelease();
+        $this->travel(11)->minutes();
+        $this->getJson('/api/news');
+
+        Queue::assertPushed(FetchNews::class, 2);
+    }
+
+    private function batch(string $status, int $hoursAgo): void
+    {
+        NewsBatch::create(['status' => $status, 'started_at' => now()->subHours($hoursAgo)]);
     }
 
     private function story(string $title, int $hoursAgo): NewsCluster
@@ -128,7 +182,7 @@ class NewsRefreshTest extends TestCase
             'cluster_id' => $cluster->id,
             'source' => 'coindesk',
             'source_name' => 'CoinDesk',
-            'url' => 'https://coindesk.com/' . md5($title),
+            'url' => 'https://coindesk.com/'.md5($title),
             'url_hash' => hash('sha256', $title),
             'title' => $title,
             'title_tokens' => [],
