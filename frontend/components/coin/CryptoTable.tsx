@@ -17,7 +17,7 @@ import { Star } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import Image from "next/image";
 import Link from "next/link";
-import { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   Table,
   TableBody,
@@ -83,26 +83,54 @@ type CryptoTableProps = {
   initialCoins?: CryptoPrice[];
 };
 
-export default function CryptoTable({ initialCoins }: CryptoTableProps) {
+type TableView = { page: number; isFavoritesView: boolean };
+
+const DEFAULT_VIEW: TableView = { page: 1, isFavoritesView: false };
+
+/**
+ * The page lives in the URL so refresh, sharing and Back all work. But the
+ * static HTML can't read ?page=, and useSearchParams client-renders everything
+ * up to its Suspense boundary. With the table inside that boundary, a phone
+ * laid out the server's 50 rows, threw them away and built them again: most
+ * of the load's blocking time. So only this empty component reads the URL,
+ * in its own boundary, and the table hydrates the server rows as page 1.
+ */
+function UrlView({ onChange }: { onChange: (view: TableView) => void }) {
   const searchParams = useSearchParams();
+  const page = parsePage(searchParams.get("page"));
+  const isFavoritesView = searchParams.get("view") === "favorites";
+
+  useEffect(() => {
+    onChange({ page, isFavoritesView });
+  }, [page, isFavoritesView, onChange]);
+
+  return null;
+}
+
+export default function CryptoTable({ initialCoins }: CryptoTableProps) {
+  const [view, setView] = useState(DEFAULT_VIEW);
+
+  const updateView = useCallback((next: TableView) => {
+    setView((current) =>
+      current.page === next.page && current.isFavoritesView === next.isFavoritesView ? current : next
+    );
+  }, []);
 
   return (
-    <MarketTable
-      // The page lives in the URL so refresh, sharing and Back all work.
-      page={parsePage(searchParams.get("page"))}
-      isFavoritesView={searchParams.get("view") === "favorites"}
-      initialCoins={initialCoins}
-    />
+    <>
+      <Suspense fallback={null}>
+        <UrlView onChange={updateView} />
+      </Suspense>
+      <MarketTable
+        page={view.page}
+        isFavoritesView={view.isFavoritesView}
+        initialCoins={initialCoins}
+      />
+    </>
   );
 }
 
-/**
- * The table for a known page and view. Split from CryptoTable because the
- * static HTML can't read ?page=: the home page renders this for page 1 as
- * CryptoTable's Suspense fallback, so the prerendered HTML has real rows.
- * The browser then renders CryptoTable in its place (the fallback is never
- * hydrated), which on page 1 looks identical.
- */
+/** The table for a known page and view. */
 export function MarketTable({
   page,
   isFavoritesView,
@@ -121,10 +149,11 @@ export function MarketTable({
   const isLoading = isFavoritesView ? favoriteCoins.isLoading : allCoins.isLoading;
   const isError = isFavoritesView ? favoriteCoins.isError : allCoins.isError;
 
-  // Rendering 50 rows at once is one long task on a phone, blocking taps right
-  // as the page loads. The first screenful renders with the data; the rest
-  // follows as a transition, which React splits into small interruptible slices.
-  const [showAllRows, setShowAllRows] = useState(false);
+  // Rendering 50 new rows at once is one long task on a phone. Server rows are
+  // hydrated instead, which React already splits into small slices, so they
+  // all show at once. Without them (the backend was down at build time), the
+  // first screenful renders with the data and the rest follows as a transition.
+  const [showAllRows, setShowAllRows] = useState(() => (initialCoins?.length ?? 0) > 0);
   const hasMoreRows = rows.length > FIRST_ROWS;
 
   useEffect(() => {

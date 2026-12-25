@@ -34,6 +34,10 @@ class NewsController extends Controller
         // Outside the cache: this changes while the cached page stays the same.
         $page['fetching'] = $page['items'] === [] && NewsRefresh::startIfEmpty();
 
+        if (!$page['fetching']) {
+            NewsRefresh::startIfStale();
+        }
+
         return $this->respond($page, cacheable: $page['items'] !== []);
     }
 

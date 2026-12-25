@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PriceAlert;
 use App\Models\PushSubscription;
+use App\Support\News\NewsRefresh;
 use App\Support\Push\PushCheck;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -171,6 +172,10 @@ class PushController extends Controller
         if ($secret === '' || !hash_equals($secret, (string) $request->header('X-Cron-Secret'))) {
             return response()->json(['success' => false, 'error' => 'Not found.'], 404);
         }
+
+        // This external ping is often the only thing waking the free host, so
+        // it also catches up a news run the sleeping scheduler missed.
+        NewsRefresh::startIfStale();
 
         return response()->json(['success' => true, 'data' => $check->run()]);
     }

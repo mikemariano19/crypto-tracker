@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import CryptoTable, { MarketTable } from "@/components/coin/CryptoTable";
+import CryptoTable from "@/components/coin/CryptoTable";
 import CoinStats from "@/components/coin/CoinStats";
 import { CryptoTableFallback, MarketHeading } from "@/components/coin/MarketSection";
 import { getTopCoins, getTopGainers, getTrending } from "@/lib/serverMarket";
@@ -26,17 +26,17 @@ export default async function Home() {
         {/* Outside the boundary on purpose: see MarketHeading. */}
         <MarketHeading />
 
-        {/* CryptoTable reads ?page= from the URL, which needs a Suspense
-            boundary so the rest of the page can still be prerendered. The
-            fallback is page 1 with real rows, so the static HTML paints the
-            table without waiting for JS or the API. */}
-        <Suspense
-          fallback={coins
-            ? <MarketTable page={1} isFavoritesView={false} initialCoins={coins} />
-            : <CryptoTableFallback />}
-        >
-          <CryptoTable initialCoins={coins ?? undefined} />
-        </Suspense>
+        {/* With server rows, the static HTML is page 1 and the browser
+            hydrates it (CryptoTable reads ?page= in its own small boundary).
+            Without them (backend down at build), a skeleton stands in until
+            the client has data. */}
+        {coins ? (
+          <CryptoTable initialCoins={coins} />
+        ) : (
+          <Suspense fallback={<CryptoTableFallback />}>
+            <CryptoTable />
+          </Suspense>
+        )}
       </section>
     </div>
   )
