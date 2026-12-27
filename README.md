@@ -6,7 +6,13 @@ CryptoTracker is a free crypto market dashboard. It needs no account, keeps your
 
 **Stack:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Laravel 13 · PHP 8.4 · PostgreSQL / SQLite · Claude API
 
-<!-- Add a live demo link and screenshots here -->
+**[Live demo](https://crypto-tracker-eight.vercel.app)**
+
+![Market dashboard with top movers, trending coins and the price table](docs/screenshots/market.png)
+
+| Coin page | News and sentiment |
+| --- | --- |
+| ![Bitcoin page with price, 24h range and candle chart](docs/screenshots/coin.png) | ![News page with market sentiment and top stories](docs/screenshots/news.png) |
 
 ## Contents
 
